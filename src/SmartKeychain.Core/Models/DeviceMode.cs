@@ -1,8 +1,7 @@
 namespace SmartKeychain.Core.Models;
 
-/// <summary>
-/// Mode tampilan aktif pada perangkat Smart Keychain (sesuai perintah MODE:&lt;FACE/MUSIC/CLOCK&gt;).
-/// </summary>
+// Mode tampilan layar gantungan kunci.
+// Nama nilai sama dengan protokol MODE:<FACE/MUSIC/CLOCK> (huruf kapital saat dikirim).
 public enum DeviceMode
 {
     Face,
