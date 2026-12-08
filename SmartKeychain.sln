@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{51556BF2-4775-4953-807B-D1B69883F3E5}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartKeychain.Core", "src\SmartKeychain.Core\SmartKeychain.Core.csproj", "{EA5407D2-D307-4835-9040-71ADD6D9BC52}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SmartKeychain.Hardware", "src\SmartKeychain.Hardware\SmartKeychain.Hardware.csproj", "{62D62C55-7218-417C-8586-A9A984734393}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EA5407D2-D307-4835-9040-71ADD6D9BC52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EA5407D2-D307-4835-9040-71ADD6D9BC52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EA5407D2-D307-4835-9040-71ADD6D9BC52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EA5407D2-D307-4835-9040-71ADD6D9BC52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{62D62C55-7218-417C-8586-A9A984734393}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{62D62C55-7218-417C-8586-A9A984734393}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{62D62C55-7218-417C-8586-A9A984734393}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{62D62C55-7218-417C-8586-A9A984734393}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{EA5407D2-D307-4835-9040-71ADD6D9BC52} = {51556BF2-4775-4953-807B-D1B69883F3E5}
+		{62D62C55-7218-417C-8586-A9A984734393} = {51556BF2-4775-4953-807B-D1B69883F3E5}
+	EndGlobalSection
+EndGlobal
