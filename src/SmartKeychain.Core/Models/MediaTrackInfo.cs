@@ -22,7 +22,6 @@ public class MediaTrackInfo
 
     public bool IsPlaying { get; private set; }
 
-    // Constructor: PascalCase, parameter camelCase
     public MediaTrackInfo(string artist, string title, int durationSec)
     {
         Artist = string.IsNullOrWhiteSpace(artist) ? "Unknown Artist" : artist.Trim();
