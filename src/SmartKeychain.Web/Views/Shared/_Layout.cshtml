@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | Smart Keychain</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script src="~/js/keychain-preview.js" asp-append-version="true" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <h1>Smart Keychain</h1>
+            <p>Atur ekspresi mata robot dan mode jam di gantungan kuncimu.</p>
+        </div>
+        <p class="link-status">
+            <span class="led" aria-hidden="true"></span>
+            <span><strong>Simulasi.</strong> ESP32 belum tersambung, perubahan baru tampil di preview.</span>
+        </p>
+    </header>
+
+    <main class="page">
+        @RenderBody()
+    </main>
+
+    <footer class="footer">
+        <p>Smart Keychain.</p>
+    </footer>
+</body>
+</html>
