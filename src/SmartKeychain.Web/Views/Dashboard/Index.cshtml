@@ -1,0 +1,106 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dasbor";
+}
+
+@if (Model.ErrorMessage is not null)
+{
+    <p class="notice" role="alert">@Model.ErrorMessage</p>
+}
+
+<div class="board" data-change-mode="@Model.ChangeMode" data-status-url="@Url.Action("Status")">
+    <section class="stage" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="section-label">Preview layar OLED</h2>
+
+        <div class="keychain">
+            <span class="keychain-ring" aria-hidden="true"></span>
+            <div class="keychain-body">
+                <div class="keychain-screen">
+                    <canvas id="oled" width="128" height="64" role="img"
+                            aria-label="@Model.PreviewDescription"
+                            data-emotion="@Model.CurrentEmotion"
+                            data-mode="@Model.CurrentMode">@Model.PreviewDescription</canvas>
+                </div>
+                <span class="keychain-button" aria-hidden="true"></span>
+            </div>
+        </div>
+
+        <div class="readout">
+            <p><span>Mode</span> <strong id="readout-mode">@Model.CurrentModeLabel</strong></p>
+            <p><span>Ekspresi</span> <strong id="readout-emotion">@Model.CurrentEmotionLabel</strong></p>
+            <p><span>Pergantian</span> <strong>@Model.ChangeLabel</strong></p>
+            <button type="button" id="motion-toggle" class="key key-small" aria-pressed="false" hidden>Jeda animasi</button>
+        </div>
+        <p id="sync-status" class="hint" role="status"></p>
+        <noscript><p class="hint">Preview bergerak butuh JavaScript. Tombol di samping tetap bisa dipakai.</p></noscript>
+    </section>
+
+    <section class="controls" aria-label="Pengaturan">
+        <div class="control-group">
+            <h2 id="mode-title">Mode layar</h2>
+            <form method="post" asp-action="SetMode" class="segmented" aria-labelledby="mode-title">
+                @foreach (var option in Model.Modes)
+                {
+                    var isActive = option.Value == Model.CurrentMode;
+                    <button type="submit" name="mode" value="@option.Value"
+                            class="key @(isActive ? "is-active" : "")"
+                            aria-pressed="@(isActive ? "true" : "false")">@option.Label</button>
+                }
+            </form>
+        </div>
+
+        <div class="control-group">
+            <h2 id="change-title">Pergantian ekspresi</h2>
+            <form method="post" asp-action="SetChangeMode" id="change-form" class="change-form" aria-labelledby="change-title">
+                <div class="segmented">
+                    @foreach (var option in Model.ChangeModes)
+                    {
+                        var isActive = option.Value == Model.ChangeMode;
+                        <button type="submit" name="changeMode" value="@option.Value"
+                                class="key @(isActive ? "is-active" : "")"
+                                aria-pressed="@(isActive ? "true" : "false")">@option.Label</button>
+                    }
+                </div>
+                <div class="field">
+                    <label for="intervalSeconds">Ganti setiap</label>
+                    <select id="intervalSeconds" name="intervalSeconds">
+                        @foreach (var seconds in Model.IntervalOptions)
+                        {
+                            <option value="@seconds" selected="@(seconds == Model.IntervalSeconds)">@seconds detik</option>
+                        }
+                    </select>
+                </div>
+            </form>
+            <p class="hint">
+                @if (Model.IsRandom)
+                {
+                    @:Ekspresi berganti acak selama layar menampilkan wajah. Memilih ekspresi sendiri akan kembali ke Manual.
+                }
+                else
+                {
+                    @:Pilih Acak otomatis agar ekspresi berganti sendiri sesuai jeda di atas.
+                }
+            </p>
+        </div>
+
+        <div class="control-group">
+            <h2 id="emotion-title">Ekspresi</h2>
+            @if (Model.CurrentMode == DeviceMode.Clock)
+            {
+                <p class="hint">Layar sedang menampilkan jam. Memilih ekspresi akan mengembalikan layar ke mode wajah.</p>
+            }
+            <form method="post" asp-action="SetEmotion" class="emotion-grid" aria-labelledby="emotion-title">
+                @foreach (var option in Model.Emotions)
+                {
+                    var isActive = option.Value == Model.CurrentEmotion && Model.CurrentMode == DeviceMode.Face;
+                    <button type="submit" name="emotion" value="@option.Value"
+                            class="key emotion @(isActive ? "is-active" : "")"
+                            aria-pressed="@(isActive ? "true" : "false")">
+                        <canvas class="mini-face" width="64" height="32" data-emotion="@option.Value" aria-hidden="true"></canvas>
+                        <span>@option.Label</span>
+                    </button>
+                }
+            </form>
+        </div>
+    </section>
+</div>
