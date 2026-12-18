@@ -28,7 +28,6 @@ constexpr uint32_t kSerialBaud = 115200;  // samakan dengan DefaultBaudRate di C
 #define KC_DEBUG_LOG 0                    // 1 = kirim baris "LOG:..." ke serial (jangan aktif saat demo)
 
 // ---------- Perilaku ----------
-constexpr bool kAutoSwitchToMusic = true;   // lagu baru -> layar pindah ke Musik (sesuai spek MVP)
 constexpr bool kChirpOnFaceChange = true;   // buzzer bunyi saat emosi berganti
 constexpr bool kBuzzerEnabled = true;
 
@@ -43,12 +42,4 @@ constexpr uint16_t kReadyRepeatMs = 3000;
 
 // ---------- Display ----------
 constexpr uint16_t kFrameMsFace = 30;
-constexpr uint16_t kFrameMsMusic = 40;
-constexpr uint16_t kFrameMsClock = 250;
-
-// ---------- Layar musik ----------
-constexpr uint8_t kEqMaxInput = 32;         // nilai EQ maksimum yang dianggap tinggi bar penuh
-constexpr uint16_t kEqFreshMs = 600;        // EQ dari PC dianggap basi setelah ini, lalu pakai animasi sintetis
-constexpr uint8_t kMarqueeSpeedPxPerSec = 28;
-constexpr uint16_t kMarqueeHoldMs = 1200;   // jeda di awal sebelum teks mulai berjalan
-constexpr uint8_t kMarqueeGapPx = 28;       // jarak antar-pengulangan teks
+constexpr uint16_t kFrameMsClock = 250;
