@@ -1,4 +1,4 @@
-# Smart Keychain (Cyber-Pet Robot Eye & Music Companion)
+# Smart Keychain (Cyber-Pet Robot Eye Companion)
 
 Gantungan kunci pintar mini (*smart interactive pocket/desk charm*) berbasis mikrokontroler **ESP32** dan layar mini (**OLED / Round LCD**) yang terhubung ke aplikasi komputer berbasis **C# (.NET)** untuk proyek mata kuliah **Pemrograman II**.
 
@@ -6,8 +6,8 @@ Gantungan kunci pintar mini (*smart interactive pocket/desk charm*) berbasis mik
 
 ## ✨ Fitur Utama
 
-- 🤖 **Expressive Robot Eyes:** Menampilkan animasi sepasang mata robot digital yang hidup (berkedip, melirik, tersenyum, mengantuk, atau *jamming* mengikuti musik).
-- 🎵 **Now Playing Music Display:** Menampilkan judul lagu yang sedang diputar di PC/Laptop (Spotify, YouTube, browser), nama artis, progress bar durasi, serta animasi mini equalizer bar.
+- 🤖 **Expressive Robot Eyes:** Menampilkan animasi sepasang mata robot digital yang hidup (berkedip, melirik, tersenyum, mengantuk, atau pusing), dan bisa berubah otomatis sesuai kondisi laptop (idle atau beban CPU tinggi).
+- 🕒 **Mode Jam:** Menampilkan jam digital atau indikator performa PC (penggunaan CPU / RAM).
 - 🔄 **Two-Way Interaction:** Pengguna bisa mengganti ekspresi dan mode dari aplikasi C# atau langsung menekan tombol fisik di gantungan kunci.
 - 💻 **Virtual Keychain Preview (Mock Mode):** Dilengkapi emulator layar OLED langsung di dalam aplikasi C#, memungkinkan pengujian dan demo aplikasi 100% lancar di Mac/Windows tanpa harus selalu menyambungkan hardware fisik.
 - 🧱 **Arsitektur OOP Solid:** Menerapkan Clean Architecture, MVVM, Abstraction, Polymorphism, dan Event-Driven Communication.
@@ -36,6 +36,6 @@ Gantungan kunci pintar mini (*smart interactive pocket/desk charm*) berbasis mik
 
 - **Bahasa:** C# (.NET 8 / .NET 9 LTS)
 - **UI Framework:** Avalonia UI (Cross-platform Mac/Windows/Linux) atau WPF (.NET Windows)
-- **Media Session Interop:** Windows Media Session Manager (`Windows.Media.Control`) & Cross-Platform Mock Service
+- **Status PC:** Pembacaan status idle & beban CPU di Windows & Cross-Platform Mock Service
 - **Komunikasi:** Serial Port (`System.IO.Ports`) / Bluetooth Serial (SPP)
 - **Firmware Mikrokontroler:** C++ (Arduino IDE / PlatformIO dengan library `U8g2` atau `Adafruit_SSD1306`)

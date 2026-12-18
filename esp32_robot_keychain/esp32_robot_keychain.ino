@@ -6,10 +6,8 @@
  * Board     : "ESP32 Dev Module" (core Arduino-ESP32 2.x atau 3.x)
  *
  * Protokol (TEAM_CONVENTIONS.md bagian 3), tiap pesan diakhiri '\n', 115200 baud:
- *   PC -> ESP32 : MEDIA:<Artist>|<Title>|<DurSec>|<PosSec>|<PLAY/PAUSE>
- *                 FACE:<NORMAL|HAPPY|SLEEPY|BLINK|WINK|DIZZY|JAMMING>
- *                 MODE:<FACE|MUSIC|CLOCK>
- *                 EQ:<b1>,<b2>,<b3>,<b4>
+ *   PC -> ESP32 : FACE:<NORMAL|HAPPY|SLEEPY|BLINK|WINK|DIZZY>
+ *                 MODE:<FACE|CLOCK>
  *                 TIME:<YYYY-MM-DD>|<HH:MM:SS>        (tambahan, belum disepakati tim)
  *   ESP32 -> PC : EVT:DEVICE:READY | EVT:BTN:CLICK | EVT:BTN:HOLD
  *
@@ -22,7 +20,6 @@
 #include "Protocol.h"
 #include "Peripherals.h"
 #include "EyeRenderer.h"
-#include "MusicScreenRenderer.h"
 #include "ClockScreenRenderer.h"
 
 #if KC_USE_BT_SERIAL
@@ -52,7 +49,6 @@ constexpr uint8_t kMaxLinesPerLoop = 8;  // batasi agar render tidak ikut tertah
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C g_display(U8G2_R0, U8X8_PIN_NONE);
 
 EyeRenderer g_eyes;
-MusicScreenRenderer g_music;
 ClockScreenRenderer g_clock;
 Buzzer g_buzzer;
 Button g_button;
@@ -80,21 +76,13 @@ void requestRedraw(uint32_t now) { g_nextFrameMs = now; }
 void setMode(ScreenMode mode, uint32_t now) {
   if (mode == g_mode) return;
   g_mode = mode;
-  if (mode == ScreenMode::Music) g_music.restartMarquee(now);
   requestRedraw(now);
   KC_LOG("mode=%d", static_cast<int>(mode));
 }
 
-// Urutan tombol: Wajah -> Musik (dilewati bila belum ada lagu) -> Jam -> Wajah
+// Tombol menukar tampilan Wajah <-> Jam
 ScreenMode nextMode() {
-  switch (g_mode) {
-    case ScreenMode::Face:
-      return g_music.hasTrack() ? ScreenMode::Music : ScreenMode::Clock;
-    case ScreenMode::Music:
-      return ScreenMode::Clock;
-    default:
-      return ScreenMode::Face;
-  }
+  return g_mode == ScreenMode::Face ? ScreenMode::Clock : ScreenMode::Face;
 }
 
 // ---------------------------------------------------------------------
@@ -102,11 +90,6 @@ ScreenMode nextMode() {
 // ---------------------------------------------------------------------
 void handleCommand(const Command& cmd, uint32_t now) {
   switch (cmd.type) {
-    case CmdType::Media: {
-      const bool isNewTrack = g_music.setTrack(cmd.media, now);
-      if (isNewTrack && kAutoSwitchToMusic) setMode(ScreenMode::Music, now);
-      break;
-    }
     case CmdType::Face: {
       // FACE memaksa layar ke animasi mata. Animasi hanya diulang dari awal bila emosinya berubah,
       // jadi PC boleh mengirim FACE yang sama berulang tanpa membuat mata terus berkedip dari nol.
@@ -120,9 +103,6 @@ void handleCommand(const Command& cmd, uint32_t now) {
     }
     case CmdType::Mode:
       setMode(cmd.mode, now);
-      break;
-    case CmdType::Eq:
-      g_music.setEq(cmd.eq, now);
       break;
     case CmdType::Time:
       g_clock.setTime(cmd.time, now);
@@ -172,13 +152,8 @@ void renderFrame(uint32_t now) {
   g_display.clearBuffer();
   switch (g_mode) {
     case ScreenMode::Face:
-      g_eyes.setBounceLevel(g_music.energy(now));
       g_eyes.draw(g_display, now);
       interval = kFrameMsFace;
-      break;
-    case ScreenMode::Music:
-      g_music.draw(g_display, now);
-      interval = kFrameMsMusic;
       break;
     case ScreenMode::Clock:
       g_clock.draw(g_display, now);

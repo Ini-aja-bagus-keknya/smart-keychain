@@ -4,10 +4,8 @@
 //  Murni C++ standar (tanpa Arduino) supaya bisa diuji di komputer.
 //
 //  Format sesuai TEAM_CONVENTIONS.md bagian 3:
-//    MEDIA:<Artist>|<Title>|<DurationSec>|<PositionSec>|<State>
 //    FACE:<EmotionName>
-//    MODE:<FACE/MUSIC/CLOCK>
-//    EQ:<Bar1>,<Bar2>,<Bar3>,<Bar4>
+//    MODE:<FACE/CLOCK>
 //  Tambahan (BELUM disepakati tim, lihat catatan):
 //    TIME:<YYYY-MM-DD>|<HH:MM:SS>   waktu lokal PC, untuk mode CLOCK
 // =====================================================================
@@ -18,20 +16,9 @@
 #include <string.h>
 #include <strings.h>
 
-enum class Emotion : uint8_t { Normal, Happy, Sleepy, Blink, Wink, Dizzy, Jamming };
-enum class ScreenMode : uint8_t { Face, Music, Clock };
-enum class CmdType : uint8_t { None, Media, Face, Mode, Eq, Time };
-
-constexpr size_t kArtistMax = 64;
-constexpr size_t kTitleMax = 96;
-
-struct MediaData {
-  char artist[kArtistMax];
-  char title[kTitleMax];
-  uint32_t durationSec;
-  uint32_t positionSec;
-  bool playing;
-};
+enum class Emotion : uint8_t { Normal, Happy, Sleepy, Blink, Wink, Dizzy };
+enum class ScreenMode : uint8_t { Face, Clock };
+enum class CmdType : uint8_t { None, Face, Mode, Time };
 
 struct TimeData {
   int year, month, day, hour, minute, second;
@@ -39,10 +26,8 @@ struct TimeData {
 
 struct Command {
   CmdType type = CmdType::None;
-  MediaData media = {};
   Emotion emotion = Emotion::Normal;
   ScreenMode mode = ScreenMode::Face;
-  uint8_t eq[4] = {0, 0, 0, 0};
   TimeData time = {};
 };
 
@@ -85,8 +70,7 @@ inline bool toUInt(const char* s, uint32_t& out) {
 inline bool parseEmotion(const char* s, Emotion& out) {
   static const struct { const char* name; Emotion value; } kTable[] = {
       {"NORMAL", Emotion::Normal}, {"HAPPY", Emotion::Happy},   {"SLEEPY", Emotion::Sleepy},
-      {"BLINK", Emotion::Blink},   {"WINK", Emotion::Wink},     {"DIZZY", Emotion::Dizzy},
-      {"JAMMING", Emotion::Jamming}};
+      {"BLINK", Emotion::Blink},   {"WINK", Emotion::Wink},     {"DIZZY", Emotion::Dizzy}};
   for (const auto& e : kTable) {
     if (strcasecmp(s, e.name) == 0) {
       out = e.value;
@@ -98,58 +82,9 @@ inline bool parseEmotion(const char* s, Emotion& out) {
 
 inline bool parseMode(const char* s, ScreenMode& out) {
   if (strcasecmp(s, "FACE") == 0) out = ScreenMode::Face;
-  else if (strcasecmp(s, "MUSIC") == 0) out = ScreenMode::Music;
   else if (strcasecmp(s, "CLOCK") == 0) out = ScreenMode::Clock;
   else return false;
   return true;
-}
-
-// Judul/artis boleh mengandung '|', jadi tiga field terakhir dibaca dari belakang:
-//   <Artist>|<Title ...>|<Dur>|<Pos>|<State>
-inline bool parseMedia(char* v, MediaData& m) {
-  char* firstBar = strchr(v, '|');
-  if (!firstBar) return false;
-  char* stateSep = strrchr(v, '|');
-  if (stateSep == firstBar) return false;
-  *stateSep = '\0';
-  char* posSep = strrchr(v, '|');
-  if (!posSep || posSep == firstBar) return false;
-  *posSep = '\0';
-  char* durSep = strrchr(v, '|');
-  if (!durSep || durSep == firstBar) return false;
-  *durSep = '\0';
-
-  uint32_t dur = 0, pos = 0;
-  if (!toUInt(durSep + 1, dur) || !toUInt(posSep + 1, pos)) return false;
-
-  const char* state = trim(stateSep + 1);
-  const char* title = firstBar + 1;
-  *firstBar = '\0';
-
-  copyTruncated(m.artist, sizeof(m.artist), trim(v));
-  copyTruncated(m.title, sizeof(m.title), trim(const_cast<char*>(title)));
-  m.durationSec = dur;
-  m.positionSec = pos > dur ? dur : pos;
-  m.playing = strcasecmp(state, "PLAY") == 0 || strcasecmp(state, "PLAYING") == 0;
-  return true;
-}
-
-inline bool parseEq(const char* v, uint8_t out[4]) {
-  const char* p = v;
-  for (int i = 0; i < 4; i++) {
-    while (*p == ' ') p++;
-    if (*p < '0' || *p > '9') return false;
-    char* end = nullptr;
-    unsigned long n = strtoul(p, &end, 10);
-    out[i] = n > 255 ? 255 : static_cast<uint8_t>(n);
-    p = end;
-    while (*p == ' ') p++;
-    if (i < 3) {
-      if (*p != ',') return false;
-      p++;
-    }
-  }
-  return *p == '\0';
 }
 
 inline int daysInMonth(int year, int month) {
@@ -181,10 +116,6 @@ inline bool parseLine(char* line, Command& out) {
   *colon = '\0';
   char* value = colon + 1;
 
-  if (strcasecmp(s, "MEDIA") == 0) {
-    out.type = CmdType::Media;
-    return parseMedia(value, out.media);
-  }
   if (strcasecmp(s, "FACE") == 0) {
     out.type = CmdType::Face;
     return parseEmotion(trim(value), out.emotion);
@@ -192,10 +123,6 @@ inline bool parseLine(char* line, Command& out) {
   if (strcasecmp(s, "MODE") == 0) {
     out.type = CmdType::Mode;
     return parseMode(trim(value), out.mode);
-  }
-  if (strcasecmp(s, "EQ") == 0) {
-    out.type = CmdType::Eq;
-    return parseEq(value, out.eq);
   }
   if (strcasecmp(s, "TIME") == 0) {
     out.type = CmdType::Time;

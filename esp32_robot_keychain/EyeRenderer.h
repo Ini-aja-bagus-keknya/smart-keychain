@@ -3,8 +3,7 @@
 //  Menggambar mata robot di OLED 128x64 (1-bit).
 //  Bentuk, ukuran, dan timing mengikuti Preview di dasbor web
 //  (SmartKeychain.Web/wwwroot/js/keychain-preview.js) supaya layar fisik
-//  sama dengan preview. Emosi Jamming tidak ada di preview, jadi dibuat
-//  mengikuti PROJECT_CONTEXT.md 6.1 (mata memantul mengikuti ketukan).
+//  sama dengan preview.
 // =====================================================================
 #include <U8g2lib.h>
 #include <math.h>
@@ -19,15 +18,12 @@ class EyeRenderer {
 
   Emotion emotion() const { return _emotion; }
 
-  // 0.0 - 1.0, makin besar makin tinggi pantulan mata saat Jamming
-  void setBounceLevel(float level) { _bounceLevel = level < 0 ? 0 : (level > 1 ? 1 : level); }
-
   void draw(U8G2& d, uint32_t nowMs) const {
     const uint32_t t = nowMs - _startMs;
     const Eye eL = eyeLeft();
     const Eye eR = eyeRight();
     d.setDrawColor(1);
-    int dy = 0;
+    const int dy = 0;
 
     switch (_emotion) {
       case Emotion::Normal:
@@ -67,15 +63,6 @@ class EyeRenderer {
         drawSpiral(d, eR.x + eR.w / 2.0f, eR.y + eR.h / 2.0f, turn + 3.14159265f);
         break;
       }
-      case Emotion::Jamming: {
-        // Pantulan naik-turun tiap ketukan (120 BPM). Tinggi pantulan mengikuti energi EQ.
-        const float phase = (t % kBeatMs) / static_cast<float>(kBeatMs);
-        const float amp = 2.0f + 4.0f * _bounceLevel;
-        dy = -static_cast<int>(lroundf(amp * fabsf(sinf(3.14159265f * phase))));
-        drawHappyEye(d, eL, 1.0f, dy);
-        drawHappyEye(d, eR, 1.0f, dy);
-        break;
-      }
     }
 
     // Mulut digambar setelah mata supaya tidak ikut terhapus kelopak/lengkungan
@@ -89,11 +76,9 @@ class EyeRenderer {
   static Eye eyeRight() { return Eye{74, 6, 30, 32}; }
   static constexpr int kMouthX = 64;
   static constexpr int kMouthY = 51;
-  static constexpr uint32_t kBeatMs = 500;
 
   Emotion _emotion = Emotion::Normal;
   uint32_t _startMs = 0;
-  float _bounceLevel = 0.6f;
 
   // Tinggi mata relatif per 24 ms selama satu kedipan (total 120 ms): 48 -> 24 -> 4 -> 24 -> 48
   static float blinkFactor(uint32_t t, uint32_t period) {
@@ -170,8 +155,7 @@ class EyeRenderer {
       case Emotion::Normal:  // senyum kecil
         strokeCurve(d, mx - 7, my - 2, mx, my + 4, mx + 7, my - 2, 3);
         break;
-      case Emotion::Happy:
-      case Emotion::Jamming: {  // tertawa lebar, mulut terbuka (isi area di bawah garis y = my-5)
+      case Emotion::Happy: {  // tertawa lebar, mulut terbuka (isi area di bawah garis y = my-5)
         for (int x = mx - 12; x <= mx + 12; x++) {
           const float u = (mx + 12 - x) / 24.0f;
           const int bottom = lroundf((my - 5) + 38.0f * u * (1.0f - u));
