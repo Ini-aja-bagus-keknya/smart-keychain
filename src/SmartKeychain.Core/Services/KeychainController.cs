@@ -41,15 +41,6 @@ public class KeychainController : IKeychainController, IDisposable
         return _channel.DisconnectAsync();
     }
 
-    public async Task SendMediaUpdateAsync(MediaTrackInfo track)
-    {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
-        ArgumentNullException.ThrowIfNull(track);
-
-        string payload = ProtocolFormatter.FormatMedia(track);
-        await SendPayloadLockedAsync(payload).ConfigureAwait(false);
-    }
-
     public async Task SetEmotionAsync(RobotEmotion emotion)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
