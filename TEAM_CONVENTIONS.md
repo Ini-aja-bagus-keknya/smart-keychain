@@ -10,17 +10,17 @@ Semua anggota tim **WAJIB** mengikuti konvensi penamaan resmi Microsoft C# berik
 
 | Elemen Kode | Format | Contoh Benar | Contoh Salah (DILARANG) |
 |---|---|---|---|
-| **Class & Struct** | `PascalCase` | `KeychainController`, `MediaTrack` | `keychain_controller`, `keychainController` |
-| **Interface** | `PascalCase` diawali huruf `I` | `ICommunicationChannel`, `IMediaService` | `CommunicationChannel`, `I_CommunicationChannel` |
+| **Class & Struct** | `PascalCase` | `KeychainController`, `KeychainStatus` | `keychain_controller`, `keychainController` |
+| **Interface** | `PascalCase` diawali huruf `I` | `ICommunicationChannel`, `IKeychainController` | `CommunicationChannel`, `I_CommunicationChannel` |
 | **Abstract Class** | `PascalCase` (opsional diawali `Base`) | `BaseCommunicationChannel`, `DeviceBase` | `abstract_channel`, `baseChannel` |
-| **Method** | `PascalCase` (kata kerja) | `ConnectAsync()`, `SendMediaUpdate()` | `connect()`, `send_media_update()` |
+| **Method** | `PascalCase` (kata kerja) | `ConnectAsync()`, `SetEmotionAsync()` | `connect()`, `set_emotion()` |
 | **Property (`get`/`set`)** | `PascalCase` | `BatteryPercentage`, `IsConnected` | `battery_percentage`, `isConnected` |
-| **Private Field (Variable Class)** | `_camelCase` (diawali garis bawah) | `_serialPort`, `_currentTrack`, `_isDisposed` | `serialPort`, `m_serialPort`, `_SerialPort` |
+| **Private Field (Variable Class)** | `_camelCase` (diawali garis bawah) | `_serialPort`, `_currentEmotion`, `_isDisposed` | `serialPort`, `m_serialPort`, `_SerialPort` |
 | **Parameter Method** | `camelCase` | `endpoint`, `targetEmotion`, `maxRetry` | `Endpoint`, `target_emotion` |
-| **Local Variable (di dalam method)** | `camelCase` | `rawMessage`, `trackInfo`, `index` | `RawMessage`, `raw_message` |
+| **Local Variable (di dalam method)** | `camelCase` | `rawMessage`, `emotionCode`, `index` | `RawMessage`, `raw_message` |
 | **Constant (`const`)** | `PascalCase` | `DefaultBaudRate = 115200;` | `DEFAULT_BAUD_RATE`, `default_baud_rate` |
-| **Enum Type & Value** | `PascalCase` | `RobotEmotion.Happy`, `DeviceMode.Music` | `robot_emotion.happy`, `ROBOT_EMOTION.HAPPY` |
-| **Event** | `PascalCase` (bentuk waktu lampau/present) | `DataReceived`, `TrackChanged` | `onDataReceived`, `data_received` |
+| **Enum Type & Value** | `PascalCase` | `RobotEmotion.Happy`, `DeviceMode.Clock` | `robot_emotion.happy`, `ROBOT_EMOTION.HAPPY` |
+| **Event** | `PascalCase` (bentuk waktu lampau/present) | `DataReceived`, `StatusChanged` | `onDataReceived`, `data_received` |
 
 ### Contoh Penerapan Nyata:
 
@@ -93,8 +93,8 @@ Agar anggota tim yang memprogram C# dan anggota tim yang memprogram ESP32 tidak 
 - Pemisah data menggunakan tanda **Titik Dua (`:`)** dan tanda **Pipa (`|`)**.
 
 ```
-MEDIA:<Artist>|<Title>|<DurationSec>|<PositionSec>|<State>\n
-Contoh: MEDIA:Queen|Bohemian Rhapsody|354|120|PLAY\n
+MODE:<FACE/CLOCK>\n
+Contoh: MODE:FACE\n  atau  MODE:CLOCK\n
 
 FACE:<EmotionName>\n
 Contoh: FACE:HAPPY\n  atau  FACE:SLEEPY\n  atau  FACE:WINK\n
@@ -114,11 +114,11 @@ EVT:BTN:HOLD\n    (Dikirim ESP32 saat tombol ditekan lama)
 - **`dev`**: Branch integrasi. Tempat menggabungkan fitur-fitur yang sudah selesai.
 - **Branch Fitur Mandiri:** Setiap anggota membuat branch sendiri dari `dev`:
   - Format: `feat/<nama-fitur>-<nama-anggota>`
-  - Contoh: `feat/media-listener-budi`, `feat/oled-renderer-siti`, `feat/ui-preview-agus`
+  - Contoh: `feat/status-monitor-budi`, `feat/oled-renderer-siti`, `feat/ui-preview-agus`
 
 ### 4.2 Format Pesan Commit (Conventional Commits)
 Gunakan format pesan yang jelas dan informatif:
-- `feat: tambah parser untuk protokol MEDIA`
+- `feat: tambah parser untuk protokol FACE`
 - `fix: perbaiki bug auto-reconnect saat kabel dicabut`
 - `refactor: pisahkan method kirim serial ke class terpisah`
 - `docs: perbarui skema wiring pinout di README`

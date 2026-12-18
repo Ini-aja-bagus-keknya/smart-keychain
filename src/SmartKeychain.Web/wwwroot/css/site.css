@@ -1,0 +1,439 @@
+/*
+  Arah desain: dasbor mainan cyber-pet.
+  - Oranye plastik = badan gantungan kunci (identitas produk), tinta ungu tua = teks dan garis.
+  - Satu-satunya warna menyala (cyan) hanya dipakai di piksel layar OLED.
+  - Motif: tombol "kunci plastik" yang bisa ditekan turun, meniru tombol fisik di gantungan kunci.
+  - Tema terang tetap: karakter produk adalah mainan plastik cerah, layar OLED sendiri sudah gelap.
+  - Font sistem dipakai agar dasbor tetap rapi saat dijalankan offline di localhost.
+*/
+
+:root {
+    --paper: #fff4e5;
+    --paper-deep: #ffe7cc;
+    --ink: #201a3d;
+    --ink-soft: #564c6b;
+    --plastic: #ff6b2c;
+    --plastic-dark: #c94a17;
+    --metal: #a4a3b4;
+    --screen: #06080d;
+    --pixel: #8df0ff;
+    --error-bg: #ffe1dc;
+    --radius-key: 14px;
+    --gutter: max(16px, 5vw);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* Atribut hidden harus menang atas display milik class seperti .key */
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 16px/1.5 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    overflow-x: hidden;
+}
+
+h1,
+h2 {
+    margin: 0;
+    line-height: 1.15;
+}
+
+p {
+    margin: 0;
+}
+
+button,
+a[href] {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+
+/* ---------- Header ---------- */
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+    padding: 28px var(--gutter) 20px;
+}
+
+.brand h1 {
+    font-size: clamp(30px, 4.4vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.brand p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+}
+
+.link-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 420px;
+    font-size: 15px;
+    color: var(--ink-soft);
+}
+
+.link-status strong {
+    color: var(--ink);
+}
+
+/* LED kecil: abu-abu = belum tersambung, seperti lampu indikator di alat */
+.led {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--ink);
+    border-radius: 3px;
+    background: var(--metal);
+}
+
+/* ---------- Layout ---------- */
+
+.page {
+    padding: 8px var(--gutter) 40px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    max-width: 1180px;
+}
+
+@media (min-width: 900px) {
+    .board {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 40px;
+    }
+}
+
+.notice {
+    max-width: 1180px;
+    margin-bottom: 20px;
+    padding: 14px 18px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-key);
+    background: var(--error-bg);
+    font-weight: 700;
+}
+
+.section-label {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink-soft);
+}
+
+.hint {
+    margin-top: 6px;
+    font-size: 15px;
+    color: var(--ink-soft);
+}
+
+/* ---------- Stage: gantungan kunci (fokus utama) ---------- */
+
+.stage {
+    display: grid;
+    gap: 22px;
+    padding: 24px clamp(16px, 4vw, 40px) 28px;
+    border-radius: 32px;
+    background: var(--paper-deep);
+}
+
+.keychain {
+    position: relative;
+    width: min(100%, 460px);
+    margin: 0 auto;
+    padding-top: 58px;
+}
+
+/* Ring logam gantungan kunci */
+.keychain-ring {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 50%;
+    width: 66px;
+    height: 66px;
+    margin-left: -33px;
+    border: 9px solid var(--metal);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--ink), inset 0 0 0 2px var(--ink);
+}
+
+.keychain-body {
+    position: relative;
+    padding: 42px clamp(16px, 5%, 30px) 30px;
+    border: 3px solid var(--ink);
+    border-radius: 38px;
+    background: var(--plastic);
+    /* Bayangan tebal = ketebalan plastik, menunjukkan ini benda fisik */
+    box-shadow: 0 9px 0 var(--plastic-dark), 0 9px 0 3px var(--ink);
+}
+
+/* Telinga plastik tempat ring dikaitkan */
+.keychain-body::before {
+    content: "";
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    width: 56px;
+    height: 56px;
+    margin-left: -28px;
+    border: 3px solid var(--ink);
+    border-radius: 50%;
+    background: var(--plastic);
+    clip-path: inset(-4px -4px 50% -4px);
+}
+
+.keychain-screen {
+    padding: clamp(10px, 3%, 16px);
+    border: 3px solid var(--ink);
+    border-radius: 20px;
+    background: var(--screen);
+}
+
+#oled {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    image-rendering: pixelated;
+    color: var(--pixel);
+    /* Pendaran cahaya OLED: satu-satunya glow di halaman */
+    filter: drop-shadow(0 0 5px rgba(141, 240, 255, 0.45));
+}
+
+/* Tombol fisik di sisi kanan gantungan kunci */
+.keychain-button {
+    position: absolute;
+    top: 50%;
+    right: -11px;
+    width: 11px;
+    height: 46px;
+    margin-top: -10px;
+    border-radius: 0 7px 7px 0;
+    background: var(--ink);
+}
+
+.readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 28px;
+}
+
+.readout p {
+    display: grid;
+    gap: 2px;
+}
+
+.readout span {
+    font-size: 14px;
+    color: var(--ink-soft);
+}
+
+.readout strong {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.readout .key-small {
+    margin-left: auto;
+}
+
+/* ---------- Controls ---------- */
+
+.controls {
+    display: grid;
+    gap: 34px;
+    padding-top: 6px;
+}
+
+.control-group {
+    display: grid;
+    gap: 14px;
+}
+
+.control-group h2 {
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+/* Tombol "kunci plastik": ditekan turun saat diklik, terkunci turun saat aktif */
+.key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 18px;
+    border: 2px solid var(--ink);
+    border-radius: var(--radius-key);
+    background: #ffffff;
+    box-shadow: 0 4px 0 var(--ink);
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out, background-color 120ms;
+}
+
+.key:hover {
+    background: #fff9f1;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--ink);
+}
+
+.key:active,
+.key.is-sending {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+}
+
+.key.is-active {
+    background: var(--plastic);
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--ink);
+}
+
+.key-small {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 15px;
+}
+
+.segmented {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 380px;
+}
+
+.change-form {
+    display: grid;
+    gap: 14px;
+    max-width: 380px;
+}
+
+.field {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.field label {
+    font-weight: 700;
+}
+
+.field select {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: #ffffff;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+}
+
+.field select:hover {
+    background: #fff9f1;
+}
+
+/* Pesan sinkronisasi hanya memakan tempat saat berisi teks, tapi tetap terbaca pembaca layar */
+#sync-status:empty {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}
+
+.emotion-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 16px 14px;
+}
+
+.key.emotion {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 10px 12px;
+}
+
+.mini-face {
+    display: block;
+    width: 128px;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    border-radius: 8px;
+    background: var(--screen);
+    image-rendering: pixelated;
+}
+
+/* ---------- Error page & footer ---------- */
+
+.error-page {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    max-width: 560px;
+    padding: 28px;
+    border-radius: 28px;
+    background: var(--paper-deep);
+}
+
+.error-page h2 {
+    font-size: 28px;
+}
+
+.footer {
+    padding: 20px var(--gutter) 32px;
+    font-size: 14px;
+    color: var(--ink-soft);
+}
+
+@media (max-width: 480px) {
+    .emotion-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .readout .key-small {
+        margin-left: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .key {
+        transition: none;
+    }
+}
