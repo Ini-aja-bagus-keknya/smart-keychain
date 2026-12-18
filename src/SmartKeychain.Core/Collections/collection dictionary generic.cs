@@ -2,45 +2,6 @@ namespace SmartKeychain.Core.Collections;
 
 using SmartKeychain.Core.Models;
 
-public class MediaLibrary
-{
-
-    private readonly List<MediaTrackInfo> _tracks = new List<MediaTrackInfo>();
-
-    private readonly Dictionary<string, MediaTrackInfo> _indexByTitle =
-        new Dictionary<string, MediaTrackInfo>(StringComparer.OrdinalIgnoreCase);
-
-    public int Count => _tracks.Count;
-
-    public IReadOnlyList<MediaTrackInfo> All => _tracks.AsReadOnly();
-
-    public void Add(MediaTrackInfo track)
-    {
-        if (track is null) throw new ArgumentNullException(nameof(track));
-        _tracks.Add(track);
-        _indexByTitle[track.Title] = track;
-    }
-
-   
-    public MediaTrackInfo? GetByTitle(string title)
-    {
-        return _indexByTitle.TryGetValue(title, out MediaTrackInfo? found) ? found : null;
-    }
-
-    public List<MediaTrackInfo> FindByArtist(string artist)
-    {
-        return _tracks.FindAll(t =>
-            string.Equals(t.Artist, artist, StringComparison.OrdinalIgnoreCase));
-    }
-
-    public bool Remove(string title)
-    {
-        if (!_indexByTitle.TryGetValue(title, out MediaTrackInfo? track)) return false;
-        _tracks.Remove(track);
-        return _indexByTitle.Remove(title);
-    }
-}
-
 public class EmotionCommandRegistry
 {
     private readonly Dictionary<RobotEmotion, string> _commandMap;
@@ -54,8 +15,7 @@ public class EmotionCommandRegistry
             { RobotEmotion.Sleepy,  "FACE:SLEEPY" },
             { RobotEmotion.Blink,   "FACE:BLINK" },
             { RobotEmotion.Wink,    "FACE:WINK" },
-            { RobotEmotion.Dizzy,   "FACE:DIZZY" },
-            { RobotEmotion.Jamming, "FACE:JAMMING" }
+            { RobotEmotion.Dizzy,   "FACE:DIZZY" }
         };
     }
 
