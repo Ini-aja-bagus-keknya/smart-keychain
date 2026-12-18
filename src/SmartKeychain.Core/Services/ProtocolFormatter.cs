@@ -49,22 +49,6 @@ public static class ProtocolFormatter
     }
 
     /// <summary>
-    /// Mengubah metadata media menjadi format perintah <c>MEDIA:&lt;Artist&gt;|&lt;Title&gt;|&lt;DurationSec&gt;|&lt;PositionSec&gt;|&lt;State&gt;\n</c>.
-    /// </summary>
-    public static string FormatMedia(MediaTrackInfo track)
-    {
-        ArgumentNullException.ThrowIfNull(track);
-
-        string artist = SanitizeField(track.Artist);
-        string title = SanitizeField(track.Title);
-        string state = track.IsPlaying ? "PLAY" : "PAUSE";
-
-        return string.Create(
-            CultureInfo.InvariantCulture,
-            $"MEDIA:{artist}|{title}|{track.DurationSec}|{track.PositionSec}|{state}\n");
-    }
-
-    /// <summary>
     /// Mem-parse satu baris pesan dari ESP32 menjadi <see cref="DeviceEvent"/>.
     /// </summary>
     public static bool TryParseEvent(string? rawMessage, out DeviceEvent deviceEvent)
@@ -106,14 +90,5 @@ public static class ProtocolFormatter
         return TryParseEvent(rawMessage, out DeviceEvent deviceEvent)
             ? deviceEvent
             : DeviceEvent.Unknown;
-    }
-
-    private static string SanitizeField(string value)
-    {
-        return value
-            .Replace('|', ' ')
-            .Replace('\r', ' ')
-            .Replace('\n', ' ')
-            .Trim();
     }
 }
