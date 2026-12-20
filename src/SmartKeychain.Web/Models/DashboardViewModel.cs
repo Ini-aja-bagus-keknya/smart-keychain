@@ -17,6 +17,11 @@ public class DashboardViewModel
 
     public string? ErrorMessage { get; init; }
 
+    public bool IsConnected { get; init; }
+    public string PortName { get; init; } = string.Empty;
+    public string SelectedPort { get; init; } = string.Empty;
+    public IReadOnlyList<string> AvailablePorts { get; init; } = Array.Empty<string>();
+
     public bool IsRandom => ChangeMode == ExpressionChangeMode.Random;
 
     public string CurrentEmotionLabel => DisplayOptions.LabelOf(CurrentEmotion);

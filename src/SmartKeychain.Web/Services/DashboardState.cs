@@ -11,8 +11,7 @@ public record DashboardSnapshot(
     int IntervalSeconds);
 
 // Menyimpan ekspresi, mode, dan cara pergantian ekspresi selama aplikasi berjalan.
-// Dipakai sementara sampai KeychainController selesai; setelah itu perubahan di sini
-// cukup diteruskan ke IKeychainController agar perintah benar-benar dikirim ke ESP32.
+// Jika ESP32 tersambung, DeviceConnection meneruskan perubahan di sini ke alat.
 public class DashboardState
 {
     private readonly object _lock = new object();

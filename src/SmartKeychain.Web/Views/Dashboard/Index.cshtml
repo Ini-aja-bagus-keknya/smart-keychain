@@ -8,7 +8,7 @@
     <p class="notice" role="alert">@Model.ErrorMessage</p>
 }
 
-<div class="board" data-change-mode="@Model.ChangeMode" data-status-url="@Url.Action("Status")">
+<div class="board" data-change-mode="@Model.ChangeMode" data-connected="@(Model.IsConnected ? "true" : "false")" data-status-url="@Url.Action("Status")">
     <section class="stage" aria-labelledby="preview-title">
         <h2 id="preview-title" class="section-label">Preview layar OLED</h2>
 
@@ -36,6 +36,46 @@
     </section>
 
     <section class="controls" aria-label="Pengaturan">
+        <div class="control-group">
+            <h2 id="device-title">Koneksi ESP32</h2>
+            @if (Model.IsConnected)
+            {
+                <p class="device-line">
+                    <span class="led is-on" aria-hidden="true"></span>
+                    <span>Tersambung ke <strong>@Model.PortName</strong>. Setiap perubahan langsung dikirim ke alat.</span>
+                </p>
+                <form method="post" asp-action="Disconnect">
+                    <button type="submit" class="key key-small">Putuskan</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-action="Connect" class="field connect-form" aria-labelledby="device-title">
+                    <label for="portName">Port</label>
+                    @if (Model.AvailablePorts.Count == 0)
+                    {
+                        <select id="portName" name="portName" disabled>
+                            <option>Tidak ada port</option>
+                        </select>
+                    }
+                    else
+                    {
+                        <select id="portName" name="portName">
+                            @foreach (var port in Model.AvailablePorts)
+                            {
+                                <option value="@port" selected="@(port == Model.SelectedPort)">@port</option>
+                            }
+                        </select>
+                    }
+                    <button type="submit" class="key key-small" disabled="@(Model.AvailablePorts.Count == 0)">Hubungkan</button>
+                </form>
+                <p class="hint">
+                    Colok ESP32 lewat USB, pilih port-nya, lalu Hubungkan. Tutup Serial Monitor di Arduino IDE dulu.
+                    <a asp-action="Index">Muat ulang daftar port</a>
+                </p>
+            }
+        </div>
+
         <div class="control-group">
             <h2 id="mode-title">Mode layar</h2>
             <form method="post" asp-action="SetMode" class="segmented" aria-labelledby="mode-title">
