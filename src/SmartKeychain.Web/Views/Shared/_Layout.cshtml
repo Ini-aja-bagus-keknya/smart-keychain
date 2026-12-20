@@ -1,3 +1,4 @@
+@inject SmartKeychain.Web.Services.DeviceConnection Device
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -14,8 +15,16 @@
             <p>Atur ekspresi mata robot dan mode jam di gantungan kuncimu.</p>
         </div>
         <p class="link-status">
-            <span class="led" aria-hidden="true"></span>
-            <span><strong>Simulasi.</strong> ESP32 belum tersambung, perubahan baru tampil di preview.</span>
+            @if (Device.IsConnected)
+            {
+                <span class="led is-on" aria-hidden="true"></span>
+                <span><strong>Tersambung.</strong> ESP32 di @Device.PortName mengikuti preview.</span>
+            }
+            else
+            {
+                <span class="led" aria-hidden="true"></span>
+                <span><strong>Simulasi.</strong> ESP32 belum tersambung, perubahan baru tampil di preview.</span>
+            }
         </p>
     </header>
 

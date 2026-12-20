@@ -343,7 +343,15 @@
         var board = document.querySelector(".board");
         var syncStatus = document.getElementById("sync-status");
         var readoutEmotion = document.getElementById("readout-emotion");
-        if (!board || board.getAttribute("data-change-mode") !== "Random" || !window.fetch) {
+        if (!board || !window.fetch) {
+            return;
+        }
+
+        var initialChangeMode = board.getAttribute("data-change-mode");
+        var initialConnected = board.getAttribute("data-connected") === "true";
+
+        // Perlu mengikuti server saat ekspresi diganti acak, atau saat tombol di ESP32 bisa ditekan
+        if (initialChangeMode !== "Random" && !initialConnected) {
             return;
         }
 
@@ -364,8 +372,11 @@
                 })
                 .then(function (data) {
                     syncStatus.textContent = "";
-                    // Mode layar atau cara pergantian diubah dari tempat lain: muat ulang halaman
-                    if (data.changeMode !== "Random" || data.mode !== initialMode) {
+                    // Mode layar, cara pergantian, atau koneksi berubah dari tempat lain
+                    // (misalnya tombol di ESP32 ditekan): muat ulang halaman
+                    if (data.changeMode !== initialChangeMode
+                        || data.mode !== initialMode
+                        || data.connected !== initialConnected) {
                         window.location.reload();
                         return;
                     }
@@ -390,7 +401,7 @@
 
     // Tombol yang diklik langsung tampak tertekan selagi halaman memuat ulang
     function setupSubmitFeedback() {
-        var forms = document.querySelectorAll("form.segmented, form.emotion-grid, form.change-form");
+        var forms = document.querySelectorAll("form.segmented, form.emotion-grid, form.change-form, form.connect-form");
         for (var i = 0; i < forms.length; i++) {
             forms[i].addEventListener("submit", function (event) {
                 var button = event.submitter;

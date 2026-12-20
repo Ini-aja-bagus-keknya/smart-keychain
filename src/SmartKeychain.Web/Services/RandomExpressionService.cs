@@ -5,11 +5,13 @@ namespace SmartKeychain.Web.Services;
 public class RandomExpressionService : BackgroundService
 {
     private readonly DashboardState _state;
+    private readonly DeviceConnection _device;
     private readonly ILogger<RandomExpressionService> _logger;
 
-    public RandomExpressionService(DashboardState state, ILogger<RandomExpressionService> logger)
+    public RandomExpressionService(DashboardState state, DeviceConnection device, ILogger<RandomExpressionService> logger)
     {
         _state = state ?? throw new ArgumentNullException(nameof(state));
+        _device = device ?? throw new ArgumentNullException(nameof(device));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -21,7 +23,14 @@ public class RandomExpressionService : BackgroundService
         {
             if (_state.TryApplyRandomExpression(DateTimeOffset.UtcNow, Random.Shared))
             {
-                _logger.LogDebug("Ekspresi acak diganti menjadi {Emotion}", _state.GetSnapshot().Emotion);
+                DashboardSnapshot snapshot = _state.GetSnapshot();
+                _logger.LogDebug("Ekspresi acak diganti menjadi {Emotion}", snapshot.Emotion);
+
+                string? error = await _device.ApplyAsync(snapshot);
+                if (error is not null)
+                {
+                    _logger.LogWarning("Ekspresi acak tidak terkirim ke ESP32: {Error}", error);
+                }
             }
         }
     }

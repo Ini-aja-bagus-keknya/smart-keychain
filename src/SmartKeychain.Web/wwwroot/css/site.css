@@ -112,6 +112,10 @@ button:disabled {
     background: var(--metal);
 }
 
+.led.is-on {
+    background: #3ddc84;
+}
+
 /* ---------- Layout ---------- */
 
 .page {
@@ -366,6 +370,23 @@ button:disabled {
 
 .field select:hover {
     background: #fff9f1;
+}
+
+.device-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.connect-form select:disabled,
+.key:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.hint a {
+    color: var(--ink);
+    font-weight: 700;
 }
 
 /* Pesan sinkronisasi hanya memakan tempat saat berisi teks, tapi tetap terbaca pembaca layar */
