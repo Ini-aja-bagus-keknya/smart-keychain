@@ -7,5 +7,6 @@ public enum RobotEmotion
     Sleepy,
     Blink,
     Wink,
-    Dizzy
+    Dizzy,
+    Angry
 }

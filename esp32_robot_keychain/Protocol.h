@@ -1,13 +1,13 @@
 #pragma once
 // =====================================================================
-//  Parser protokol Smart Keychain (PC -> ESP32).
+//  Parser protokol Smart Keychain (PC / HP -> ESP32).
 //  Murni C++ standar (tanpa Arduino) supaya bisa diuji di komputer.
 //
-//  Format sesuai TEAM_CONVENTIONS.md bagian 3:
+//  Format:
 //    FACE:<EmotionName>
-//    MODE:<FACE/CLOCK>
-//  Tambahan (BELUM disepakati tim, lihat catatan):
-//    TIME:<YYYY-MM-DD>|<HH:MM:SS>   waktu lokal PC, untuk mode CLOCK
+//    MODE:<FACE/CLOCK/IMAGE>
+//    TIME:<YYYY-MM-DD>|<HH:MM:SS>
+//    IMG:<offset>:<hex_bytes>   (potongan bitmap 128x64 1-bit MSB-first, max 128 byte per baris)
 // =====================================================================
 #include <stddef.h>
 #include <stdint.h>
@@ -16,12 +16,18 @@
 #include <string.h>
 #include <strings.h>
 
-enum class Emotion : uint8_t { Normal, Happy, Sleepy, Blink, Wink, Dizzy };
-enum class ScreenMode : uint8_t { Face, Clock };
-enum class CmdType : uint8_t { None, Face, Mode, Time };
+enum class Emotion : uint8_t { Normal, Happy, Sleepy, Blink, Wink, Dizzy, Angry };
+enum class ScreenMode : uint8_t { Face, Clock, Image };
+enum class CmdType : uint8_t { None, Face, Mode, Time, ImageChunk, TouchConfig, AnimConfig };
 
 struct TimeData {
   int year, month, day, hour, minute, second;
+};
+
+struct ImageChunkData {
+  uint16_t offset;
+  uint16_t length;
+  uint8_t bytes[128];
 };
 
 struct Command {
@@ -29,6 +35,9 @@ struct Command {
   Emotion emotion = Emotion::Normal;
   ScreenMode mode = ScreenMode::Face;
   TimeData time = {};
+  ImageChunkData imageChunk = {};
+  bool touchEnabled = true;
+  bool animPlaying = true;
 };
 
 namespace protocol_detail {
@@ -39,8 +48,6 @@ inline void copyTruncated(char* dst, size_t dstSize, const char* src) {
   size_t n = len;
   if (n > dstSize - 1) {
     n = dstSize - 1;
-    // src[n] adalah byte pertama yang tidak ikut tersalin; kalau itu byte lanjutan
-    // (10xxxxxx), berarti n memotong karakter multibyte, jadi mundur ke awal karakter.
     while (n > 0 && (static_cast<uint8_t>(src[n]) & 0xC0) == 0x80) n--;
   }
   memcpy(dst, src, n);
@@ -58,7 +65,7 @@ inline char* trim(char* s) {
 
 inline bool toUInt(const char* s, uint32_t& out) {
   while (*s == ' ') s++;
-  if (*s < '0' || *s > '9') return false;  // tolak kosong dan tanda minus
+  if (*s < '0' || *s > '9') return false;
   char* end = nullptr;
   unsigned long v = strtoul(s, &end, 10);
   while (*end == ' ') end++;
@@ -67,10 +74,18 @@ inline bool toUInt(const char* s, uint32_t& out) {
   return true;
 }
 
+inline int hexVal(char c) {
+  if (c >= '0' && c <= '9') return c - '0';
+  if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+  return -1;
+}
+
 inline bool parseEmotion(const char* s, Emotion& out) {
   static const struct { const char* name; Emotion value; } kTable[] = {
       {"NORMAL", Emotion::Normal}, {"HAPPY", Emotion::Happy},   {"SLEEPY", Emotion::Sleepy},
-      {"BLINK", Emotion::Blink},   {"WINK", Emotion::Wink},     {"DIZZY", Emotion::Dizzy}};
+      {"BLINK", Emotion::Blink},   {"WINK", Emotion::Wink},     {"DIZZY", Emotion::Dizzy},
+      {"ANGRY", Emotion::Angry}};
   for (const auto& e : kTable) {
     if (strcasecmp(s, e.name) == 0) {
       out = e.value;
@@ -83,6 +98,7 @@ inline bool parseEmotion(const char* s, Emotion& out) {
 inline bool parseMode(const char* s, ScreenMode& out) {
   if (strcasecmp(s, "FACE") == 0) out = ScreenMode::Face;
   else if (strcasecmp(s, "CLOCK") == 0) out = ScreenMode::Clock;
+  else if (strcasecmp(s, "IMAGE") == 0) out = ScreenMode::Image;
   else return false;
   return true;
 }
@@ -101,6 +117,45 @@ inline bool parseTime(const char* v, TimeData& t) {
   if (d < 1 || d > daysInMonth(y, mo)) return false;
   if (h < 0 || h > 23 || mi < 0 || mi > 59 || s < 0 || s > 59) return false;
   t = {y, mo, d, h, mi, s};
+  return true;
+}
+
+inline bool parseBoolToggle(const char* s, bool& out) {
+  if (strcasecmp(s, "ON") == 0 || strcasecmp(s, "1") == 0 || strcasecmp(s, "TRUE") == 0 || strcasecmp(s, "PLAY") == 0) {
+    out = true;
+    return true;
+  }
+  if (strcasecmp(s, "OFF") == 0 || strcasecmp(s, "0") == 0 || strcasecmp(s, "FALSE") == 0 || strcasecmp(s, "PAUSE") == 0) {
+    out = false;
+    return true;
+  }
+  return false;
+}
+
+inline bool parseImageChunk(char* v, ImageChunkData& chunk) {
+  char* colon = strchr(v, ':');
+  if (!colon) return false;
+  *colon = '\0';
+
+  uint32_t offset = 0;
+  if (!toUInt(trim(v), offset) || offset >= 1024) return false;
+
+  const char* hex = trim(colon + 1);
+  const size_t hexLen = strlen(hex);
+  if (hexLen == 0 || (hexLen % 2) != 0) return false;
+
+  const size_t byteLen = hexLen / 2;
+  if (byteLen > sizeof(chunk.bytes) || offset + byteLen > 1024) return false;
+
+  for (size_t i = 0; i < byteLen; i++) {
+    const int hi = hexVal(hex[i * 2]);
+    const int lo = hexVal(hex[i * 2 + 1]);
+    if (hi < 0 || lo < 0) return false;
+    chunk.bytes[i] = static_cast<uint8_t>((hi << 4) | lo);
+  }
+
+  chunk.offset = static_cast<uint16_t>(offset);
+  chunk.length = static_cast<uint16_t>(byteLen);
   return true;
 }
 
@@ -127,6 +182,18 @@ inline bool parseLine(char* line, Command& out) {
   if (strcasecmp(s, "TIME") == 0) {
     out.type = CmdType::Time;
     return parseTime(trim(value), out.time);
+  }
+  if (strcasecmp(s, "IMG") == 0) {
+    out.type = CmdType::ImageChunk;
+    return parseImageChunk(trim(value), out.imageChunk);
+  }
+  if (strcasecmp(s, "TOUCH") == 0) {
+    out.type = CmdType::TouchConfig;
+    return parseBoolToggle(trim(value), out.touchEnabled);
+  }
+  if (strcasecmp(s, "ANIM") == 0) {
+    out.type = CmdType::AnimConfig;
+    return parseBoolToggle(trim(value), out.animPlaying);
   }
   return false;
 }

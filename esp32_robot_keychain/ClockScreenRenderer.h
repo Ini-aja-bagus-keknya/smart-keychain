@@ -19,7 +19,7 @@ class ClockScreenRenderer {
     _synced = true;
   }
 
-  void draw(U8G2& d, uint32_t nowMs) {
+  void draw(U8G2& d, uint32_t nowMs, bool animate = true) {
     d.setDrawColor(1);
     if (!_synced) {
       d.setFont(u8g2_font_logisoso28_tn);
@@ -52,7 +52,7 @@ class ClockScreenRenderer {
     const int total = wDigits * 2 + wColon + gap * 2;
     const int x0 = (128 - total) / 2;
     d.drawStr(x0, 40, hh);
-    if (second % 2 == 0) d.drawStr(x0 + wDigits + gap, 40, ":");
+    if (!animate || second % 2 == 0) d.drawStr(x0 + wDigits + gap, 40, ":");
     d.drawStr(x0 + wDigits + gap + wColon + gap, 40, mm);
 
     int y, m, dd;

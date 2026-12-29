@@ -1,0 +1,84 @@
+﻿@inherits LayoutComponentBase
+@inject MobileDeviceService Device
+@implements IDisposable
+
+@{
+    DashboardSnapshot snap = Device.Snapshot;
+    string batClass = !snap.BatteryPercentage.HasValue
+        ? "is-unknown"
+        : snap.BatteryPercentage.Value <= 20
+            ? "is-low"
+            : snap.BatteryPercentage.Value <= 50
+                ? "is-mid"
+                : "is-high";
+}
+
+<header class="topbar">
+    <div class="brand">
+        <h1>Mimo</h1>
+        <p>Atur ekspresi mata robot, gambar &amp; jam lewat HP via BLE.</p>
+    </div>
+    <div class="header-meta">
+        <div class="battery-pill @batClass" aria-label="Status baterai Mimo">
+            <span class="bat-icon" aria-hidden="true">
+                <span class="bat-fill" style="width:@(snap.BatteryPercentage.HasValue ? $"{snap.BatteryPercentage.Value}%" : "0%")"></span>
+            </span>
+            <strong>
+                @if (snap.BatteryPercentage.HasValue)
+                {
+                    @($"{snap.BatteryPercentage.Value}%")
+                }
+                else if (Device.IsConnected)
+                {
+                    @("--%")
+                }
+                else
+                {
+                    @("Baterai --")
+                }
+            </strong>
+        </div>
+        <p class="link-status">
+            @if (Device.ConnectionKind == ConnectionKind.Ble && Device.IsConnected)
+            {
+                <span class="led is-on" aria-hidden="true"></span>
+                <span><strong>Tersambung BLE.</strong> @Device.ConnectedLabel</span>
+            }
+            else if (Device.ConnectionKind == ConnectionKind.Mock && Device.IsConnected)
+            {
+                <span class="led is-mock" aria-hidden="true"></span>
+                <span><strong>Simulasi Aktif.</strong> Uji kontrol tanpa ESP32.</span>
+            }
+            else
+            {
+                <span class="led" aria-hidden="true"></span>
+                <span><strong>Offline.</strong> Scan BLE untuk kirim ke alat.</span>
+            }
+        </p>
+    </div>
+</header>
+
+<main class="page">
+    @Body
+</main>
+
+<footer class="footer">
+    <p>Mimo — Smart Keychain Mobile (C# .NET MAUI Blazor Hybrid)</p>
+</footer>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Device.StateChanged += OnDeviceStateChanged;
+    }
+
+    private void OnDeviceStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Device.StateChanged -= OnDeviceStateChanged;
+    }
+}

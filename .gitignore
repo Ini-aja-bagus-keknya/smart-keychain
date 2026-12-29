@@ -54,10 +54,14 @@ dkms.conf
 # debug information files
 *.dwo
 
-# .NET
+# .NET & MAUI
 bin/
 obj/
 .vs/
 *.user
+*.suo
+*.apk
+*.aab
+.DS_Store
 # PlatformIO (firmware)
 .pio/

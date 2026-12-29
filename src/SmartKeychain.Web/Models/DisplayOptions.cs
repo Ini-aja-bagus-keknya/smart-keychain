@@ -21,7 +21,8 @@ public static class DisplayOptions
         new EmotionOption(RobotEmotion.Sleepy, "Mengantuk"),
         new EmotionOption(RobotEmotion.Blink, "Berkedip"),
         new EmotionOption(RobotEmotion.Wink, "Kedip sebelah"),
-        new EmotionOption(RobotEmotion.Dizzy, "Pusing")
+        new EmotionOption(RobotEmotion.Dizzy, "Pusing"),
+        new EmotionOption(RobotEmotion.Angry, "Marah")
     };
 
     public static IReadOnlyList<ModeOption> Modes { get; } = new List<ModeOption>

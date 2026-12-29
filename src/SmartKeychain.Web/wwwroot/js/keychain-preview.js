@@ -128,6 +128,11 @@
                 }
             }
             ctx.stroke();
+        },
+        // Marah: mulut cemberut tajam melengkung ke bawah
+        Angry: function (ctx, t) {
+            var jitter = Math.round(Math.sin(t / 50));
+            strokeCurve(ctx, 3, MOUTH_X - 10, MOUTH_Y + 4 + jitter, MOUTH_X, MOUTH_Y - 5 + jitter, MOUTH_X + 10, MOUTH_Y + 4 + jitter);
         }
     };
 
@@ -182,6 +187,28 @@
             var r = centerOf(EYE_R);
             drawSpiral(ctx, l.x, l.y, t / 450);
             drawSpiral(ctx, r.x, r.y, t / 450 + Math.PI);
+        },
+        Angry: function (ctx, t) {
+            var fa = blinkFactor(t, 2800);
+            drawEye(ctx, EYE_L, fa);
+            drawEye(ctx, EYE_R, fa);
+            if (fa > 0.45) {
+                carve(ctx, function () {
+                    ctx.beginPath();
+                    ctx.moveTo(EYE_L.x + 2, EYE_L.y - 2);
+                    ctx.lineTo(EYE_L.x + EYE_L.w + 3, EYE_L.y - 2);
+                    ctx.lineTo(EYE_L.x + EYE_L.w + 3, EYE_L.y + 16);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.moveTo(EYE_R.x - 3, EYE_R.y - 2);
+                    ctx.lineTo(EYE_R.x + EYE_R.w - 2, EYE_R.y - 2);
+                    ctx.lineTo(EYE_R.x - 3, EYE_R.y + 16);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
         }
     };
 
