@@ -130,8 +130,8 @@ ESP_X_CENTER = 11.5           # X in [+2.5, +20.5] (clear of right bosses at X=+
 ESP_Z_BOTTOM = 2.2            # Z in [2.2, 24.7] (seated directly on inner bottom wall Z = 2.2)
 ESP_Y_PCB = -3.6              # PCB Y in [-3.6, -2.0], components/USB-C Y in [-2.0, +1.4]
 
-# Output directory
-OUT_DIR = r"C:\Users\Advan\Videos\Algoritma\aplikasi Mimo\casing_3d"
+# Output directory (portabel: otomatis menyimpan ke folder tempat script ini berada)
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
