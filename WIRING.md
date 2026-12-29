@@ -14,6 +14,9 @@ Panduan perakitan sirkuit resmi untuk perangkat keras **Smart Keychain: Expressi
 | | `SDA` | `GPIO 8` | Jalur data I2C |
 | **Push Button (2 kaki)** | Kaki 1 | `GPIO 10` | Input tombol (`INPUT_PULLUP`) |
 | | Kaki 2 | `GND` | Ground bersama |
+| **Sensor Sentuh TTP223** | `VCC` | `3V3` | Daya 3.3V |
+| | `GND` | `GND` | Ground bersama |
+| | `I/O` (`SIG`) | `GPIO 3` | Input sentuh (`INPUT_PULLDOWN`) |
 | **Passive Buzzer** *(opsional)* | `+` | `GPIO 4` | Output nada 8-bit |
 | | `-` | `GND` | Ground bersama |
 
@@ -72,14 +75,16 @@ Posisikan breadboard tegak dengan:
 
 ---
 
-## 4. Tahap Finishing: Jalur Baterai Portabel (Untuk PCB Bolong)
+## 4. Tahap Finishing: Jalur Baterai Portabel (Li-Po 3.7V + TP4056 `HW-373`)
 
-Saat memindahkan rangkaian ke **PCB Bolong (ukuran 3×7 cm atau 2×8 cm)** bersama **Baterai Li-Po 3.7V**, **Modul Charger TP4056**, dan **Slide Switch SPDT**:
+Saat menyambungkan **Baterai Li-Po 3.7V** dan **Modul Charger TP4056 Type-C (`HW-373`)**:
 
-1. **Baterai Li-Po (+) $\rightarrow$ TP4056 `B+`**
-2. **Baterai Li-Po (-) $\rightarrow$ TP4056 `B-`**
-3. **TP4056 `OUT+` $\rightarrow$ kaki pinggir Slide Switch**
-4. **Kaki tengah Slide Switch $\rightarrow$ pin `5V` (baris 8 kanan) ESP32-C3**
-5. **TP4056 `OUT-` $\rightarrow$ pin `GND` (baris 7 kanan) ESP32-C3**
+1. **Baterai Li-Po Kabel Merah (`+`) $\rightarrow$ pad `B+` TP4056**
+2. **Baterai Li-Po Kabel Hitam (`-`) $\rightarrow$ pad `B-` TP4056**
+3. **TP4056 `OUT+` $\rightarrow$ kaki pinggir Slide Switch $\rightarrow$ kaki tengah Slide Switch $\rightarrow$ pin `5V` (baris `8` kanan) ESP32-C3** *(jika belum pakai switch, langsung ke pin `5V`, tapi lepas/matikan dulu saat colok USB ke ESP32-C3)*
+4. **TP4056 `OUT-` $\rightarrow$ pin `GND` (baris `7` kanan / rel `-`) ESP32-C3**
 
-> ⚠️ **Peringatan Keselamatan:** Jangan menyambungkan baterai/TP4056 ke pin `3V3` secara langsung; wajib masuk melalui pin **`5V`** agar melewati regulator tegangan onboard ESP32-C3.
+> ⚠️ **Peringatan Keselamatan:**
+> - **Jangan pernah** menyambungkan `OUT+` atau baterai ke pin **`3V3`**; wajib masuk lewat pin **`5V`** agar melewati regulator tegangan 3.3V onboard ESP32-C3.
+> - **Jangan sampai terbalik** `B+`/`B-` (ke baterai) dengan `OUT+`/`OUT-` (ke ESP32).
+> - Saat upload firmware lewat kabel USB-C ESP32-C3, **matikan sakelar / cabut kabel `OUT+` baterai dulu** supaya jalur daya USB dan baterai tidak bentrok.

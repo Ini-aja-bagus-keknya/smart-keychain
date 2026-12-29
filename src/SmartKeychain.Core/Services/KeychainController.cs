@@ -15,10 +15,18 @@ public class KeychainController : IKeychainController, IDisposable
 
     public DeviceMode CurrentMode { get; private set; } = DeviceMode.Face;
     public RobotEmotion CurrentEmotion { get; private set; } = RobotEmotion.Normal;
+    public bool IsTouchEnabled { get; private set; } = true;
+    public bool IsAnimationPlaying { get; private set; } = true;
+    public int? BatteryPercentage { get; private set; }
     public bool IsConnected => _channel.IsConnected;
 
     public event EventHandler<DeviceMode>? ModeChanged;
     public event EventHandler<RobotEmotion>? EmotionChanged;
+    public event EventHandler<bool>? TouchEnabledChanged;
+    public event EventHandler<bool>? AnimationPlayingChanged;
+    public event EventHandler<int?>? BatteryChanged;
+    public event EventHandler<DeviceEvent>? TouchGestureReceived;
+    public event EventHandler? IdleSleepyReceived;
     public event EventHandler? ButtonClicked;
     public event EventHandler? ButtonHeld;
     public event EventHandler? DeviceReady;
@@ -99,12 +107,94 @@ public class KeychainController : IKeychainController, IDisposable
         }
     }
 
+    public async Task SetTouchEnabledAsync(bool enabled)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+        string payload = ProtocolFormatter.FormatTouchEnabled(enabled);
+        bool changed;
+
+        await _sendLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await _channel.SendRawDataAsync(payload).ConfigureAwait(false);
+            changed = IsTouchEnabled != enabled;
+            IsTouchEnabled = enabled;
+        }
+        finally
+        {
+            ReleaseSendLockSafely();
+        }
+
+        if (changed)
+        {
+            TouchEnabledChanged?.Invoke(this, enabled);
+        }
+    }
+
+    public async Task SetAnimationPlayingAsync(bool playing)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+
+        string payload = ProtocolFormatter.FormatAnimationPlaying(playing);
+        bool changed;
+
+        await _sendLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await _channel.SendRawDataAsync(payload).ConfigureAwait(false);
+            changed = IsAnimationPlaying != playing;
+            IsAnimationPlaying = playing;
+        }
+        finally
+        {
+            ReleaseSendLockSafely();
+        }
+
+        if (changed)
+        {
+            AnimationPlayingChanged?.Invoke(this, playing);
+        }
+    }
+
     public async Task SyncTimeAsync(DateTime? localTime = null)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
         string payload = ProtocolFormatter.FormatTime(localTime ?? DateTime.Now);
         await SendPayloadLockedAsync(payload).ConfigureAwait(false);
+    }
+
+    public async Task SendImageAsync(byte[] bitmap1024)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        ArgumentNullException.ThrowIfNull(bitmap1024);
+
+        IReadOnlyList<string> chunks = ProtocolFormatter.FormatImageChunks(bitmap1024);
+        string modePayload = ProtocolFormatter.FormatMode(DeviceMode.Image);
+        bool modeChanged;
+
+        await _sendLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            foreach (string chunk in chunks)
+            {
+                await _channel.SendRawDataAsync(chunk).ConfigureAwait(false);
+            }
+
+            await _channel.SendRawDataAsync(modePayload).ConfigureAwait(false);
+            modeChanged = CurrentMode != DeviceMode.Image;
+            CurrentMode = DeviceMode.Image;
+        }
+        finally
+        {
+            ReleaseSendLockSafely();
+        }
+
+        if (modeChanged)
+        {
+            ModeChanged?.Invoke(this, DeviceMode.Image);
+        }
     }
 
     public async Task SyncStateAsync()
@@ -122,6 +212,12 @@ public class KeychainController : IKeychainController, IDisposable
 
             string timePayload = ProtocolFormatter.FormatTime(DateTime.Now);
             await _channel.SendRawDataAsync(timePayload).ConfigureAwait(false);
+
+            string touchPayload = ProtocolFormatter.FormatTouchEnabled(IsTouchEnabled);
+            await _channel.SendRawDataAsync(touchPayload).ConfigureAwait(false);
+
+            string animPayload = ProtocolFormatter.FormatAnimationPlaying(IsAnimationPlaying);
+            await _channel.SendRawDataAsync(animPayload).ConfigureAwait(false);
         }
         finally
         {
@@ -173,6 +269,55 @@ public class KeychainController : IKeychainController, IDisposable
                 DeviceReady?.Invoke(this, EventArgs.Empty);
                 _ = SyncOnReadySafeAsync();
                 break;
+            case DeviceEvent.TouchPet:
+                ApplyTouchEmotion(deviceEvent, RobotEmotion.Happy);
+                break;
+            case DeviceEvent.TouchSingleTap:
+                ApplyTouchEmotion(deviceEvent, RobotEmotion.Wink);
+                break;
+            case DeviceEvent.TouchMultiTap:
+                ApplyTouchEmotion(deviceEvent, RobotEmotion.Dizzy);
+                break;
+            case DeviceEvent.TouchRapidTap:
+                ApplyTouchEmotion(deviceEvent, RobotEmotion.Angry);
+                break;
+            case DeviceEvent.IdleSleepy:
+                if (CurrentMode == DeviceMode.Face)
+                {
+                    bool changed = CurrentEmotion != RobotEmotion.Sleepy;
+                    CurrentEmotion = RobotEmotion.Sleepy;
+                    IdleSleepyReceived?.Invoke(this, EventArgs.Empty);
+                    if (changed)
+                    {
+                        EmotionChanged?.Invoke(this, RobotEmotion.Sleepy);
+                    }
+                }
+                break;
+            case DeviceEvent.BatteryUpdated:
+                if (ProtocolFormatter.TryParseBatteryEvent(message, out int? batteryPercent))
+                {
+                    BatteryPercentage = batteryPercent;
+                    BatteryChanged?.Invoke(this, batteryPercent);
+                }
+                break;
+        }
+    }
+
+    private void ApplyTouchEmotion(DeviceEvent gesture, RobotEmotion emotion)
+    {
+        bool emotionChanged = CurrentEmotion != emotion;
+        bool modeChanged = CurrentMode != DeviceMode.Face;
+        CurrentEmotion = emotion;
+        CurrentMode = DeviceMode.Face;
+
+        TouchGestureReceived?.Invoke(this, gesture);
+        if (emotionChanged)
+        {
+            EmotionChanged?.Invoke(this, emotion);
+        }
+        if (modeChanged)
+        {
+            ModeChanged?.Invoke(this, DeviceMode.Face);
         }
     }
 

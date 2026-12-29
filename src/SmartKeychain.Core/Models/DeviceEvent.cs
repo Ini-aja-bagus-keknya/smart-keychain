@@ -8,5 +8,11 @@ public enum DeviceEvent
     Unknown = 0,
     ButtonClick,
     ButtonHold,
-    DeviceReady
+    DeviceReady,
+    TouchPet,
+    TouchSingleTap,
+    TouchMultiTap,
+    TouchRapidTap,
+    IdleSleepy,
+    BatteryUpdated
 }

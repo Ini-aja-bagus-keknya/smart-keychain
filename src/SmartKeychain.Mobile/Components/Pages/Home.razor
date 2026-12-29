@@ -1,0 +1,433 @@
+﻿@page "/"
+@inject MobileDeviceService Device
+@inject IJSRuntime JS
+@implements IDisposable
+
+@{
+    DashboardSnapshot snapshot = Device.Snapshot;
+    string modeLabel = DisplayOptions.LabelOf(snapshot.Mode);
+    string emotionLabel = snapshot.Mode == DeviceMode.Image
+        ? (string.IsNullOrWhiteSpace(Device.CustomImageName) ? "Gambar Custom" : Device.CustomImageName)
+        : DisplayOptions.LabelOf(snapshot.Emotion);
+    string changeLabel = DisplayOptions.DescribeChange(snapshot.ChangeMode, snapshot.IntervalSeconds);
+    string previewDescription = DisplayOptions.DescribePreview(snapshot.Mode, snapshot.Emotion);
+}
+
+@if (!string.IsNullOrWhiteSpace(Device.ErrorMessage))
+{
+    <div class="notice" role="alert">
+        <span>@Device.ErrorMessage</span>
+        <button type="button" class="notice-close" @onclick="Device.ClearError" aria-label="Tutup pesan">Tutup</button>
+    </div>
+}
+
+<div class="board">
+    <section class="stage" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="section-label">Preview layar OLED</h2>
+
+        <div class="keychain">
+            <span class="keychain-ring" aria-hidden="true"></span>
+            <div class="keychain-body">
+                <div class="keychain-screen">
+                    <canvas id="oled" width="128" height="64" role="img" aria-label="@previewDescription">@previewDescription</canvas>
+                </div>
+                <span class="keychain-button" aria-hidden="true"></span>
+            </div>
+        </div>
+
+        <div class="readout">
+            <p><span>Mode</span> <strong>@modeLabel</strong></p>
+            <p><span>Tampilan</span> <strong>@emotionLabel</strong></p>
+            <p><span>Baterai</span> <strong>@(snapshot.BatteryPercentage.HasValue ? $"{snapshot.BatteryPercentage.Value}%" : (Device.IsConnected ? "Belum terpasang" : "--"))</strong></p>
+            <p><span>Sensor</span> <strong>@(snapshot.TouchEnabled ? "Aktif" : "Mati (Manual)")</strong></p>
+            <button type="button" class="key key-small" aria-pressed="@(!snapshot.IsAnimationPlaying ? "true" : "false")" @onclick="ToggleAnimationAsync">
+                @(snapshot.IsAnimationPlaying ? "Jeda animasi" : "Putar animasi")
+            </button>
+        </div>
+
+        @if (snapshot.IsLowBattery)
+        {
+            <div class="notice" style="margin:0;" role="alert">
+                <span>Baterai Mimo lemah (@snapshot.BatteryPercentage%). Segera isi daya lewat port Type-C TP4056!</span>
+            </div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(Device.LastTouchNotice))
+        {
+            <div class="touch-badge @(snapshot.TouchEnabled ? "" : "is-muted")" role="status">
+                <span>Sensor Sentuh: @Device.LastTouchNotice</span>
+            </div>
+        }
+    </section>
+
+    <section class="controls" aria-label="Pengaturan">
+        <div class="control-group">
+            <h2>Koneksi ESP32 (BLE)</h2>
+            @if (Device.IsConnected)
+            {
+                <p class="device-line">
+                    <span class="led @(Device.ConnectionKind == ConnectionKind.Ble ? "is-on" : "is-mock")" aria-hidden="true"></span>
+                    <span>
+                        @if (Device.ConnectionKind == ConnectionKind.Ble)
+                        {
+                            @:Tersambung ke <strong>@Device.ConnectedLabel</strong> via Bluetooth LE.
+                        }
+                        else
+                        {
+                            @:Mode <strong>Simulator Virtual</strong> aktif di HP.
+                        }
+                    </span>
+                </p>
+                <div class="action-row">
+                    <button type="button" class="key key-small" disabled="@Device.IsBusy" @onclick="Device.DisconnectAsync">
+                        Putuskan
+                    </button>
+                </div>
+                @if (Device.ConnectionKind == ConnectionKind.Mock)
+                {
+                    <div class="mock-tools">
+                        <p class="hint">Uji 2-arah sensor sentuh TTP223 &amp; persentase baterai:</p>
+                        <div class="action-row">
+                            <button type="button" class="key key-small" @onclick="Device.TriggerMockTouchPet">
+                                Elus (Senang)
+                            </button>
+                            <button type="button" class="key key-small" @onclick="Device.TriggerMockTouchSingleTap">
+                                Tap 1x (Kedip)
+                            </button>
+                            <button type="button" class="key key-small" @onclick="Device.TriggerMockTouchMultiTap">
+                                Tap 2x (Pusing)
+                            </button>
+                            <button type="button" class="key key-small" @onclick="Device.TriggerMockTouchRapidTap">
+                                Tap 3x+ (Marah)
+                            </button>
+                        </div>
+                        <div class="action-row">
+                            <button type="button" class="key key-small" @onclick="() => Device.SetMockBattery(100)">
+                                Baterai 100%
+                            </button>
+                            <button type="button" class="key key-small" @onclick="() => Device.SetMockBattery(45)">
+                                Baterai 45%
+                            </button>
+                            <button type="button" class="key key-small" @onclick="() => Device.SetMockBattery(12)">
+                                Simulasi Lowbat (12%)
+                            </button>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(Device.LastMockPayload))
+                        {
+                            <p class="hint">Payload terakhir ke ESP32: <span class="payload-tag">@Device.LastMockPayload</span></p>
+                        }
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="action-row">
+                    <button type="button" class="key key-small" disabled="@(Device.IsScanning || Device.IsBusy)" @onclick="Device.ScanBleAsync">
+                        @(Device.IsScanning ? "Mencari ESP32 BLE..." : "Scan BLE")
+                    </button>
+                    <button type="button" class="key key-small" disabled="@(Device.IsScanning || Device.IsBusy)" @onclick="Device.ConnectMockAsync">
+                        Mode Simulasi
+                    </button>
+                </div>
+
+                @if (Device.ScannedDevices.Count > 0)
+                {
+                    <div class="ble-list">
+                        @foreach (BleDeviceInfo item in Device.ScannedDevices)
+                        {
+                            <div class="ble-item @(item.IsSmartKeychain ? "is-recommended" : "")">
+                                <div class="ble-meta">
+                                    <strong>@item.Name</strong>
+                                    <span>@(item.IsSmartKeychain ? "SmartKeychain terdeteksi" : "Perangkat BLE") · RSSI @item.Rssi dBm</span>
+                                </div>
+                                <button type="button" class="key key-small" disabled="@Device.IsBusy" @onclick="() => Device.ConnectBleAsync(item)">
+                                    Hubungkan
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="hint">
+                        Nyalakan Bluetooth HP &amp; pastikan ESP32 memakai firmware BLE, lalu tekan <strong>Scan BLE</strong>.
+                        Atau pakai <strong>Mode Simulasi</strong> untuk tes tanpa alat.
+                    </p>
+                }
+            }
+        </div>
+
+        <div class="mode-row">
+            <div class="control-group">
+                <h2>Mode layar</h2>
+                <div class="segmented segmented-3">
+                    @foreach (ModeOption option in DisplayOptions.Modes)
+                    {
+                        bool isActive = option.Value == snapshot.Mode;
+                        <button type="button"
+                                class="key @(isActive ? "is-active" : "")"
+                                aria-pressed="@(isActive ? "true" : "false")"
+                                @onclick="() => Device.SetModeAsync(option.Value)">
+                            @option.Label
+                        </button>
+                    }
+                </div>
+            </div>
+
+            <div class="control-group">
+                <h2>Sensor sentuh</h2>
+                <div class="segmented">
+                    <button type="button"
+                            class="key @(snapshot.TouchEnabled ? "is-active" : "")"
+                            aria-pressed="@(snapshot.TouchEnabled ? "true" : "false")"
+                            @onclick="() => Device.SetTouchEnabledAsync(true)">
+                        Aktif
+                    </button>
+                    <button type="button"
+                            class="key @(!snapshot.TouchEnabled ? "is-active" : "")"
+                            aria-pressed="@(!snapshot.TouchEnabled ? "true" : "false")"
+                            @onclick="() => Device.SetTouchEnabledAsync(false)">
+                        Mati (Manual)
+                    </button>
+                </div>
+                <p class="hint">
+                    @(snapshot.TouchEnabled
+                        ? "Elus / tap fisik di Mimo akan langsung mengganti ekspresi."
+                        : "Sensor fisik diabaikan agar aman saat setting manual atau memajang gambar.")
+                </p>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h2>Gambar Custom (Galeri &amp; Kamera)</h2>
+            <div class="action-row">
+                <button type="button" class="key key-small" disabled="@Device.IsBusy" @onclick="Device.PickGalleryImageAsync">
+                    Pilih dari Galeri
+                </button>
+                <button type="button" class="key key-small" disabled="@Device.IsBusy" @onclick="Device.CaptureCameraImageAsync">
+                    Jepret Kamera
+                </button>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(Device.ErrorMessage))
+            {
+                <p class="hint" style="color:#a12612;font-weight:700;">@Device.ErrorMessage</p>
+            }
+
+            @if (Device.HasSourceImage)
+            {
+                <div class="image-options">
+                    <div class="segmented">
+                        <button type="button"
+                                class="key key-small @(Device.DitherMode == OledDitherMode.FloydSteinberg ? "is-active" : "")"
+                                @onclick="() => UpdateImageModeAsync(OledDitherMode.FloydSteinberg)">
+                            Halftone (Foto)
+                        </button>
+                        <button type="button"
+                                class="key key-small @(Device.DitherMode == OledDitherMode.Threshold ? "is-active" : "")"
+                                @onclick="() => UpdateImageModeAsync(OledDitherMode.Threshold)">
+                            Tegas (Logo/Teks)
+                        </button>
+                    </div>
+
+                    <div class="check-row">
+                        <label class="check-item">
+                            <input type="checkbox" checked="@Device.CropToFill" @onchange="OnCropChangedAsync" />
+                            <span>Isi penuh layar</span>
+                        </label>
+                        <label class="check-item">
+                            <input type="checkbox" checked="@Device.InvertImage" @onchange="OnInvertChangedAsync" />
+                            <span>Invert warna</span>
+                        </label>
+                    </div>
+
+                    <div class="slider-field">
+                        <label for="img-threshold">Kecerahan / Ambang: @Device.ImageThreshold</label>
+                        <input id="img-threshold" type="range" min="40" max="215" value="@Device.ImageThreshold" @oninput="OnThresholdInputAsync" />
+                    </div>
+
+                    <div class="action-row">
+                        <button type="button" class="key key-small" disabled="@(!Device.IsConnected || Device.IsBusy)" @onclick="Device.SendCurrentImageToDeviceAsync">
+                            @(Device.IsBusy ? "Mengirim..." : "Kirim ke ESP32")
+                        </button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <p class="hint">
+                    Foto otomatis diubah ke ukuran OLED 128×64 hitam-putih. Gunakan <strong>Halftone</strong> untuk foto wajah atau <strong>Tegas</strong> untuk logo/ikon.
+                </p>
+            }
+        </div>
+
+        <div class="control-group">
+            <h2>Pergantian ekspresi</h2>
+            <div class="change-form">
+                <div class="segmented">
+                    @foreach (ChangeModeOption option in DisplayOptions.ChangeModes)
+                    {
+                        bool isActive = option.Value == snapshot.ChangeMode;
+                        <button type="button"
+                                class="key @(isActive ? "is-active" : "")"
+                                aria-pressed="@(isActive ? "true" : "false")"
+                                @onclick="() => Device.SetChangeMode(option.Value, snapshot.IntervalSeconds)">
+                            @option.Label
+                        </button>
+                    }
+                </div>
+                <div class="field">
+                    <label for="intervalSeconds">Ganti setiap</label>
+                    <select id="intervalSeconds" value="@snapshot.IntervalSeconds" @onchange="OnIntervalChanged">
+                        @foreach (int seconds in DisplayOptions.IntervalOptions)
+                        {
+                            <option value="@seconds">@seconds detik</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <p class="hint">
+                @if (snapshot.ChangeMode == ExpressionChangeMode.Random)
+                {
+                    @:Ekspresi berganti acak selama layar menampilkan wajah. Memilih ekspresi sendiri akan kembali ke Manual.
+                }
+                else
+                {
+                    @:Di mode Wajah, jika Mimo didiamkan lebih dari 15 detik akan otomatis Mengantuk (tidak berlaku di mode Jam &amp; Gambar).
+                }
+            </p>
+        </div>
+
+        <div class="control-group">
+            <h2>Ekspresi</h2>
+            @if (snapshot.Mode != DeviceMode.Face)
+            {
+                <p class="hint">Layar sedang menampilkan @modeLabel.ToLowerInvariant(). Memilih ekspresi akan mengembalikan layar ke mode wajah.</p>
+            }
+            <div class="emotion-grid">
+                @foreach (EmotionOption option in DisplayOptions.Emotions)
+                {
+                    bool isActive = option.Value == snapshot.Emotion && snapshot.Mode == DeviceMode.Face;
+                    <button type="button"
+                            class="key emotion @(isActive ? "is-active" : "")"
+                            aria-pressed="@(isActive ? "true" : "false")"
+                            @onclick="() => Device.SetEmotionAsync(option.Value)">
+                        <canvas class="mini-face" width="64" height="32" data-emotion="@option.Value" aria-hidden="true"></canvas>
+                        <span>@option.Label</span>
+                    </button>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+@code {
+    private bool _previewInitialized;
+    private int _syncedImageRevision = -1;
+
+    protected override void OnInitialized()
+    {
+        Device.StateChanged += OnDeviceStateChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        DashboardSnapshot snapshot = Device.Snapshot;
+        if (firstRender)
+        {
+            await JS.InvokeAsync<bool>(
+                "smartKeychainPreview.init",
+                snapshot.Emotion.ToString(),
+                snapshot.Mode.ToString());
+            _previewInitialized = true;
+            await SyncCustomImageToJsAsync();
+            await JS.InvokeVoidAsync(
+                "smartKeychainPreview.update",
+                snapshot.Emotion.ToString(),
+                snapshot.Mode.ToString(),
+                snapshot.IsAnimationPlaying,
+                snapshot.IsLowBattery,
+                snapshot.BatteryPercentage);
+            StateHasChanged();
+        }
+        else if (_previewInitialized)
+        {
+            await SyncCustomImageToJsAsync();
+            await JS.InvokeVoidAsync(
+                "smartKeychainPreview.update",
+                snapshot.Emotion.ToString(),
+                snapshot.Mode.ToString(),
+                snapshot.IsAnimationPlaying,
+                snapshot.IsLowBattery,
+                snapshot.BatteryPercentage);
+        }
+    }
+
+    private async Task SyncCustomImageToJsAsync()
+    {
+        if (Device.ImageRevision == _syncedImageRevision)
+        {
+            return;
+        }
+
+        _syncedImageRevision = Device.ImageRevision;
+        byte[]? bitmap = Device.GetCustomImageBitmap();
+        if (bitmap is not null)
+        {
+            int[] values = new int[bitmap.Length];
+            for (int i = 0; i < bitmap.Length; i++)
+            {
+                values[i] = bitmap[i];
+            }
+            await JS.InvokeVoidAsync("smartKeychainPreview.setCustomImage", values);
+        }
+    }
+
+    private async Task ToggleAnimationAsync()
+    {
+        bool nextPlaying = !Device.Snapshot.IsAnimationPlaying;
+        await Device.SetAnimationPlayingAsync(nextPlaying);
+    }
+
+    private async Task UpdateImageModeAsync(OledDitherMode mode)
+    {
+        await Device.UpdateImageOptionsAsync(mode, Device.InvertImage, Device.CropToFill, Device.ImageThreshold, sendImmediately: true);
+    }
+
+    private async Task OnCropChangedAsync(ChangeEventArgs e)
+    {
+        bool crop = e.Value is bool b && b;
+        await Device.UpdateImageOptionsAsync(Device.DitherMode, Device.InvertImage, crop, Device.ImageThreshold, sendImmediately: true);
+    }
+
+    private async Task OnInvertChangedAsync(ChangeEventArgs e)
+    {
+        bool invert = e.Value is bool b && b;
+        await Device.UpdateImageOptionsAsync(Device.DitherMode, invert, Device.CropToFill, Device.ImageThreshold, sendImmediately: true);
+    }
+
+    private async Task OnThresholdInputAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int value))
+        {
+            await Device.UpdateImageOptionsAsync(Device.DitherMode, Device.InvertImage, Device.CropToFill, value, sendImmediately: false);
+        }
+    }
+
+    private void OnIntervalChanged(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out int seconds) && DisplayOptions.IntervalOptions.Contains(seconds))
+        {
+            Device.SetChangeMode(Device.Snapshot.ChangeMode, seconds);
+        }
+    }
+
+    private void OnDeviceStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Device.StateChanged -= OnDeviceStateChanged;
+    }
+}
