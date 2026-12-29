@@ -1,6 +1,8 @@
-# Panduan Wiring Hardware — Smart Keychain (ESP32-C3 SuperMini)
+# Panduan Wiring Hardware — Mimo Smart Keychain (ESP32-C3 SuperMini)
 
-Panduan perakitan sirkuit resmi untuk perangkat keras **Smart Keychain: Expressive Robot Eyes** menggunakan **ESP32-C3 SuperMini**, **OLED 0.96" I2C (SSD1306)**, dan **Push Button 2 kaki**.
+Panduan perakitan sirkuit resmi untuk perangkat keras **Mimo — Smart Keychain** menggunakan **ESP32-C3 SuperMini**, **OLED 0.96" I2C (SSD1306)**, **Sensor Sentuh TTP223 (HW-763)**, **Baterai Li-Po 3.7V 300 mAh + Modul Charger TP4056 Type-C (HW-373)**, **Slide Switch ON/OFF 3 kaki**, dan **Pembagi Tegangan Baterai (opsional)**.
+
+> Lihat diagram visual lengkap di **[wiring_diagram_mimo.png](wiring_diagram_mimo.png)**.
 
 ---
 
@@ -12,79 +14,63 @@ Panduan perakitan sirkuit resmi untuk perangkat keras **Smart Keychain: Expressi
 | | `VCC` | `3V3` | Daya 3.3V (jangan colok ke `5V`) |
 | | `SCL` | `GPIO 9` | Jalur clock I2C |
 | | `SDA` | `GPIO 8` | Jalur data I2C |
-| **Push Button (2 kaki)** | Kaki 1 | `GPIO 10` | Input tombol (`INPUT_PULLUP`) |
-| | Kaki 2 | `GND` | Ground bersama |
 | **Sensor Sentuh TTP223** | `VCC` | `3V3` | Daya 3.3V |
-| | `GND` | `GND` | Ground bersama |
+| | `GND` | `GND` (Rel `-`) | Ground bersama |
 | | `I/O` (`SIG`) | `GPIO 3` | Input sentuh (`INPUT_PULLDOWN`) |
-| **Passive Buzzer** *(opsional)* | `+` | `GPIO 4` | Output nada 8-bit |
-| | `-` | `GND` | Ground bersama |
+| **Daya Baterai + Switch** | `OUT+` TP4056 → Switch tengah → Switch pinggir | `5V` | Jalur positif daya baterai melalui sakelar ON/OFF |
+| | `OUT-` TP4056 | `GND` (Rel `-`) | Ground bersama |
+| **Monitor Baterai** *(opsional)* | `R1` (`100 kΩ` / `10 kΩ`) | `5V` → `GPIO 1` | Pembagi tegangan atas (setelah switch agar 0 µA saat OFF) |
+| | `R2` (`100 kΩ` / `10 kΩ`, nilai sama persis dengan `R1`) | `GPIO 1` → `GND` (Rel `-`) | Pembagi tegangan bawah (aman maks. 2.1V di `GPIO 1`) |
+| **Passive Buzzer** *(opsional)* | `+` / `-` | `GPIO 4` / `GND` | Output nada 8-bit |
+| **Push Button** *(opsional / nonaktif default)* | Kaki 1 / Kaki 2 | `GPIO 10` / `GND` | Dinonaktifkan di `Config.h` (`kButtonEnabled = false`) karena diganti TTP223 |
 
 ---
 
-## 2. Panduan Colok Breadboard (Berdasarkan Koordinat Lubang)
+## 2. Panduan Colok Breadboard (Orientasi Tegak, Baris 1 di Bawah)
 
 ### Orientasi Breadboard
-Posisikan breadboard tegak dengan:
 - Angka **`1`** di **bawah**, angka **`30`** di **atas**.
-- Sisi kiri: kolom **`j i h g f`**.
+- Sisi kiri: kolom **`j i h g f`** + rel daya kiri **`(-)` biru**.
 - Sisi kanan: kolom **`e d c b a`**.
 
-### Langkah 1: Tancapkan Komponen
-1. **ESP32-C3 SuperMini:**
-   - Port USB-C menghadap **ke bawah** (ke arah tepi baris `1`).
-   - Tancapkan mengangkangi parit tengah di **baris `1` sampai `8`**:
-     - Deretan kaki kiri (`GPIO 21, 20, 10, 9, 8, 7, 6, 5`) di kolom **`g`** atau **`h`** (**baris `1`–`8`**).
-     - Deretan kaki kanan (`GPIO 0, 1, 2, 3, 4, 3V3, GND, 5V`) di kolom **`c`** atau **`d`** (**baris `1`–`8`**).
-2. **Layar OLED 0.96":**
-   - Posisikan di sisi kiri dengan 4 kaki menghadap ke kanan.
-   - Tancapkan di **`16g`**, **`17g`**, **`18g`**, **`19g`** (sisakan kolom `f` kosong untuk kabel).
-3. **Push Button (2 kaki):**
-   - Tancapkan di sisi kanan atas pada **`21b`** dan **`23b`** *(atau **`21b`** dan **`22b`** jika jarak kakinya rapat)*.
+### Langkah 1: Tancapkan Komponen Utama
+1. **ESP32-C3 SuperMini (Baris `1`–`8`, USB-C di bawah):**
+   - Kaki kiri di kolom **`g`** (`1g = 5V`, `2g = GND`, `3g = 3V3`, `4g = GPIO 4`, `5g = GPIO 3`, `6g = GPIO 2`, `7g = GPIO 1`, `8g = GPIO 0`).
+   - Kaki kanan di kolom **`c`** (`1c = 21`, `2c = 20`, `3c = 10`, `4c = 9/SCL`, `5c = 8/SDA`, `6c = 7`, `7c = 6`, `8c = 5`).
+2. **Layar OLED 0.96" (Baris `16`–`19` sisi kiri, kolom `g`):**
+   - `19g = GND`, `18g = VCC`, `17g = SCL`, `16g = SDA`.
+3. **Slide Switch ON/OFF 3 kaki (Baris `25`–`27` sisi kanan):**
+   - Tancapkan **vertikal melintang 3 baris berbeda** di **`25c`**, **`26c`**, **`27c`** *(jangan sejajar di 1 baris!)*.
 
-### Langkah 2: Pasang 6 Kabel Jumper
-1. **Kabel 1:** **`19f`** $\rightarrow$ **`7a`** *(GND OLED $\rightarrow$ GND ESP32)*
-2. **Kabel 2:** **`18f`** $\rightarrow$ **`6a`** *(VCC OLED $\rightarrow$ 3V3 ESP32)*
-3. **Kabel 3:** **`17f`** $\rightarrow$ **`4j`** *(SCL OLED $\rightarrow$ GPIO 9)*
-4. **Kabel 4:** **`16f`** $\rightarrow$ **`5j`** *(SDA OLED $\rightarrow$ GPIO 8)*
-5. **Kabel 5:** **`21a`** $\rightarrow$ **`3j`** *(Tombol Kaki 1 $\rightarrow$ GPIO 10)*
-6. **Kabel 6:** **`23a`** *(atau `22a`)* $\rightarrow$ **`7b`** *(Tombol Kaki 2 $\rightarrow$ GND ESP32)*
-
-> ⚠️ **Cek Polaritas OLED:** Pastikan baris **`19`** pada papan OLED tertulis **`GND`** dan baris **`18`** tertulis **`VCC`**. Jika di modul OLED kamu urutannya terbalik (`19` = `VCC`, `18` = `GND`), tukar Kabel 1 dan Kabel 2 menjadi **`19f` $\rightarrow$ `6a`** dan **`18f` $\rightarrow$ `7a`**.
-
----
-
-## 3. Skema Diagram ASCII
-
-```
-         +-----------------------------------------+
-         |          ESP32-C3 SUPERMINI             |
-         |                                         |
-  Baris  |  Kiri (f-j)              Kanan (a-e)    |
-   [8]   |  GPIO 5                  5V             | <--- (Dari Switch/Baterai nanti)
-   [7]   |  GPIO 6                  GND            | <--- 19f (OLED GND) & 23a (Tombol)
-   [6]   |  GPIO 7                  3V3            | <--- 18f (OLED VCC)
-   [5]   |  GPIO 8  (SDA)           GPIO 4         | <--- 16f (OLED SDA)
-   [4]   |  GPIO 9  (SCL)           GPIO 3         | <--- 17f (OLED SCL)
-   [3]   |  GPIO 10 (BTN)           GPIO 2         | <--- 21a (Tombol Kaki 1)
-   [2]   |  GPIO 20 (RX)            GPIO 1         |
-   [1]   |  GPIO 21 (TX)            GPIO 0         |
-         |               [ USB-C ]                 |
-         +-----------------------------------------+
-```
+### Langkah 2: Pasang Kabel Jumper
+1. **Common Ground (Wajib):** **`2h`** (`GND` ESP32) → **Rel Biru Kiri `(-)`**
+2. **OLED 0.96":**
+   - `19` (`GND`) → **`2j`** (`GND` ESP32)
+   - `18` (`VCC`) → **`3i`** (`3V3` ESP32)
+   - `17` (`SCL`) → **`4b`** (`GPIO 9` ESP32)
+   - `16` (`SDA`) → **`5a`** (`GPIO 8` ESP32)
+3. **Sensor Sentuh TTP223 (`HW-763`):**
+   - `VCC` → **`3j`** (`3V3` ESP32)
+   - `I/O` → **`5j`** (`GPIO 3` ESP32)
+   - `GND` → **Rel Biru Kiri `(-)`**
+4. **Baterai Li-Po 3.7V + TP4056 Type-C (`HW-373`) + Slide Switch:**
+   - Baterai Merah (`+`) → solder ke pad **`B+`** TP4056
+   - Baterai Hitam (`-`) → solder ke pad **`B-`** TP4056
+   - TP4056 **`OUT-`** → **Rel Biru Kiri `(-)`**
+   - TP4056 **`OUT+`** → **`26a`** *(kaki tengah Slide Switch)*
+   - Kabel Male-to-Male dari **`25a`** *(kaki pinggir Slide Switch)* → **`1j`** (`5V` ESP32)
+   - Baris **`27`** dibiarkan kosong (posisi **OFF**).
+5. **Monitor Persentase Baterai (Opsional — 2× Resistor Sama Besar `100 kΩ` atau `10 kΩ`):**
+   - **Resistor 1 (`R1`):** **`1i`** (`5V`) → **`7i`** (`GPIO 1`)
+   - **Resistor 2 (`R2`):** **`7j`** (`GPIO 1`) → **Rel Biru Kiri `(-)`**
+   - *(Jika resistor belum dipasang, biarkan `GPIO 1` kosong. Firmware mendeteksi otomatis dan mengirim `EVT:BAT:-1` tanpa memicu layar LOWBAT palsu.)*
 
 ---
 
-## 4. Tahap Finishing: Jalur Baterai Portabel (Li-Po 3.7V + TP4056 `HW-373`)
+## 3. Aturan Keselamatan Pengoperasian
 
-Saat menyambungkan **Baterai Li-Po 3.7V** dan **Modul Charger TP4056 Type-C (`HW-373`)**:
-
-1. **Baterai Li-Po Kabel Merah (`+`) $\rightarrow$ pad `B+` TP4056**
-2. **Baterai Li-Po Kabel Hitam (`-`) $\rightarrow$ pad `B-` TP4056**
-3. **TP4056 `OUT+` $\rightarrow$ kaki pinggir Slide Switch $\rightarrow$ kaki tengah Slide Switch $\rightarrow$ pin `5V` (baris `8` kanan) ESP32-C3** *(jika belum pakai switch, langsung ke pin `5V`, tapi lepas/matikan dulu saat colok USB ke ESP32-C3)*
-4. **TP4056 `OUT-` $\rightarrow$ pin `GND` (baris `7` kanan / rel `-`) ESP32-C3**
-
-> ⚠️ **Peringatan Keselamatan:**
-> - **Jangan pernah** menyambungkan `OUT+` atau baterai ke pin **`3V3`**; wajib masuk lewat pin **`5V`** agar melewati regulator tegangan 3.3V onboard ESP32-C3.
-> - **Jangan sampai terbalik** `B+`/`B-` (ke baterai) dengan `OUT+`/`OUT-` (ke ESP32).
-> - Saat upload firmware lewat kabel USB-C ESP32-C3, **matikan sakelar / cabut kabel `OUT+` baterai dulu** supaya jalur daya USB dan baterai tidak bentrok.
+> ⚠️ **Wajib Diperhatikan:**
+> - **Upload Firmware (USB-C ESP32-C3):** Geser Slide Switch ke **OFF** (arah baris 27) terlebih dahulu. Selesai upload, cabut kabel USB-C dari ESP32 sebelum menggeser switch ke **ON**.
+> - **Mengisi Daya Baterai (USB-C TP4056):** Geser Slide Switch ke **OFF** agar TP4056 mengisi baterai murni dan otomatis berhenti saat penuh (lampu indikator biru/hijau).
+> - **Jangan pernah** menyambungkan `OUT+` baterai ke pin **`3V3`** ESP32-C3, dan **jangan pernah** menyambungkan `5V` langsung ke `GPIO 1` tanpa 2 resistor pembagi tegangan.
+> - **Jangan mencolok** kabel USB ke ESP32-C3 dan TP4056 secara bersamaan.

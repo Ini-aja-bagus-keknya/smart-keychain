@@ -1,48 +1,81 @@
-# Prerequisites
-*.d
+# =====================================================================
+#  Smart Keychain (Mimo) — .gitignore
+#  Mencegah file hasil build, APK, kunci signing, secret lokal, dan
+#  cache IDE ikut ter-publish ke repositori tim.
+# =====================================================================
 
-# Object files
+# ---------- .NET, ASP.NET Core & .NET MAUI ----------
+bin/
+obj/
+out/
+publish/
+TestResults/
+coverage/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.nupkg
+*.snupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ---------- Android / iOS Mobile Build & Signing Secrets ----------
+*.apk
+*.aab
+*.ipa
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.cer
+*.mobileprovision
+local.properties
+google-services.json
+GoogleService-Info.plist
+
+# ---------- Secrets & Konfigurasi Lokal ----------
+.env
+.env.*
+!.env.example
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+
+# ---------- Firmware Arduino / ESP32 / C / C++ / PlatformIO ----------
+.pio/
+build/
+*.d
 *.o
 *.ko
 *.obj
 *.elf
-
-# Linker output
-*.ilk
+*.bin
+*.hex
 *.map
+*.ilk
 *.exp
-
-# Precompiled Headers
 *.gch
 *.pch
-
-# Libraries
 *.lib
 *.a
 *.la
 *.lo
-
-# Shared objects (inc. Windows DLLs)
 *.dll
 *.so
 *.so.*
 *.dylib
-
-# Executables
 *.exe
 *.out
 *.app
 *.i*86
 *.x86_64
-*.hex
-
-# Debug files
 *.dSYM/
-*.su
 *.idb
 *.pdb
-
-# Kernel Module Compile Results
+*.dwo
 *.mod*
 *.cmd
 .tmp_versions/
@@ -51,17 +84,23 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
-# debug information files
-*.dwo
+# ---------- Python & CAD 3D (Build123d) ----------
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+*.gcv
 
-# .NET & MAUI
-bin/
-obj/
+# ---------- IDE, Editor & OS ----------
 .vs/
-*.user
-*.suo
-*.apk
-*.aab
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
 .DS_Store
-# PlatformIO (firmware)
-.pio/
+Thumbs.db
+Desktop.ini
+*.log
